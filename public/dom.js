@@ -29,7 +29,7 @@ export const button = (text, onclick, cls, attrs) => el('button', { type: 'butto
 // morph() keeps every node that is still there (matched by id / data-key, else by position and tag) and only
 // changes what differs. Kept as is: <details> open state (the user's), nodes marked data-busy, the class "flash".
 const KEEP_CLASSES = ['flash'];
-const HANDLERS = ['onclick', 'ontoggle', 'onchange', 'onpointermove', 'onpointerleave', 'onblur', 'onkeydown'];
+const HANDLERS = ['onclick', 'ontoggle', 'onchange', 'onpointermove', 'onpointerleave', 'onblur', 'onkeydown', 'oninput'];
 const keyOf = (n) => (n.nodeType === 1 ? n.id || n.dataset.key || null : null);
 function patch(o, n) {
   if (o.nodeType !== 1) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return; }

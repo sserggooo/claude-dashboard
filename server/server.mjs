@@ -8,7 +8,8 @@
 //   archive   search in past sessions             advice    /api/advice: what could have cost less
 //   limit-news  warnings at 80 / 95 / 100%, resets  subagents  helpers of a session that work now
 //   local-lang  a private extra language, lang.local.json   win-helper  the compiled Windows program, scripts/win
-//   mac       the same for macOS
+//   mac       the same for macOS                  my        the folder my/: what this person changed in the page
+//   command   "claude-work": what starts Claude Code with an account
 import http from 'node:http';
 import net from 'node:net';
 import fs from 'node:fs';
@@ -24,6 +25,7 @@ import { searchSessions } from './archive.mjs';
 import { catalog, projectList, shownProjects } from './projects.mjs';
 import { ensureScan, historyUnsaved, saveHistory } from './history.mjs';
 import { localModule } from './local-lang.mjs';
+import { MY_EMPTY, myFile, myStamp } from './my.mjs';
 import { publicSettings, saveSettings } from './settings.mjs';
 import { sessions } from './sessions.mjs';
 import { tokens } from './tokens.mjs';
@@ -31,7 +33,7 @@ import { events, watchTick } from './watcher.mjs';
 import { focusSession, keepTray, trayAnswer } from './windows.mjs';
 
 // ---------- page files ----------
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 // Only files that lie directly in public/ and have a known type; the name comes from the folder listing.
 async function pageFiles() {
   const names = await fsp.readdir(PUBLIC).catch(() => []);
@@ -41,7 +43,7 @@ async function pageFiles() {
 async function buildId() {
   const parts = await Promise.all((await pageFiles()).map((f) =>
     fsp.stat(path.join(PUBLIC, f)).then((s) => `${s.size}.${Math.round(s.mtimeMs)}`).catch(() => '0')));
-  return `${parts.join('-')}-${localModule().length}`;
+  return `${parts.join('-')}-${localModule().length}-${await myStamp()}`;
 }
 
 // ---------- answers ----------
@@ -53,7 +55,7 @@ export async function state({ force = false } = {}) {
   ]);
   const shown = new Set(projects.map((p) => p.key));
   return {
-    now: Date.now(), build, platform: process.platform, notify: config.notify.enabled !== false, configBroken: !!config.problem, historyUnsaved: historyUnsaved(), settings: publicSettings(),
+    now: Date.now(), build, platform: process.platform, self: { root: ROOT, node: process.execPath }, notify: config.notify.enabled !== false, configBroken: !!config.problem, historyUnsaved: historyUnsaved(), settings: publicSettings(),
     accounts, projects, otherSessions: live.filter((s) => !shown.has(s.projectKey)), events,
   };
 }
@@ -152,6 +154,11 @@ export async function handler(req, res) {
     if (url.pathname === '/api/state') return jsonIfNew(await GET[url.pathname](url));
     if (Object.hasOwn(GET, url.pathname)) return json(200, await GET[url.pathname](url));
     if (url.pathname === '/lang.local.js') return send(200, TYPES['.js'], localModule());
+    if (url.pathname.startsWith('/my/')) {
+      const name = url.pathname.slice(4), type = TYPES[path.extname(name)];
+      const body = type ? await myFile(name) ?? MY_EMPTY[name] : null;
+      return body === null || body === undefined ? send(404, 'text/plain', 'Not found') : send(200, type, body);
+    }
     const name = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
     if (!(await pageFiles()).includes(name)) return send(404, 'text/plain', 'Not found');
     return send(200, TYPES[path.extname(name)], await fsp.readFile(path.join(PUBLIC, name)));

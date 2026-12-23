@@ -15,6 +15,7 @@ export const SCRIPTS = path.join(ROOT, 'scripts');
 //   DASH_DATA     another folder for .data/                    no usage calls, nothing saved unless DASH_DATA is set
 //   DASH_PORT     another port                   DASH_OFFLINE  1 = no usage calls
 //   DASH_PRICES   another prices.json            DASH_LANG_FILE  another lang.local.json
+//   DASH_MY       another folder my/
 const env = process.env;
 export const DATA = env.DASH_DATA ? path.resolve(env.DASH_DATA) : path.join(ROOT, '.data');
 // Without the right to write there (Program Files, a read-only drive) the dashboard runs, but keeps nothing.
@@ -30,6 +31,9 @@ export const PRICES_FILE = env.DASH_PRICES ? path.resolve(env.DASH_PRICES) : pat
 
 // A private extra language (local-lang.mjs). Tests with another home never see the file of this copy.
 export const LANG_FILE = env.DASH_LANG_FILE ? path.resolve(env.DASH_LANG_FILE) : env.DASH_HOME ? null : path.join(ROOT, 'lang.local.json');
+
+// What this person changed in the page (my.mjs). Tests with another home never see it.
+export const MY = env.DASH_MY ? path.resolve(env.DASH_MY) : env.DASH_HOME ? null : path.join(ROOT, 'my');
 
 // config.json is optional: without it everything is discovered. A broken file must not stop the dashboard.
 export const CONFIG_FILE = env.DASH_CONFIG ? path.resolve(env.DASH_CONFIG) : path.join(ROOT, 'config.json');

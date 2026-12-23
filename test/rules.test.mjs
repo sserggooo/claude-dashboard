@@ -13,6 +13,7 @@ const h = makeHome({ port: PORT });
 const { handler } = await import('../server/server.mjs');
 const { fetchUsage, nextUsageState } = await import('../server/accounts.mjs');
 const { textProblems } = await import('../scripts/package.mjs');
+const { DICTS } = await import('../public/i18n.js');
 test.after(() => h.remove());
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const list = (dir, ext) => fs.readdirSync(path.join(ROOT, dir)).filter((f) => f.endsWith(ext)).map((f) => `${dir}/${f}`);
@@ -38,6 +39,7 @@ const installProblems = (text) => {
   const out = [];
   const named = (re) => [...text.matchAll(re)].flatMap((m) => m[1].trim().split(/\s+-+/).map((w) => w.replace(/^-+/, '')));
   for (const [, f] of text.matchAll(/claude-dashboard\/([\w./-]+\.(?:ps1|command))/g)) if (!fs.existsSync(path.join(ROOT, f))) out.push(`no file ${f}`);
+  for (const [, f] of text.matchAll(/claude-dashboard\/(scripts\/[\w-]+\.mjs)/g)) if (!fs.existsSync(path.join(ROOT, f))) out.push(`no file ${f}`);
   for (const w of named(/setup\.ps1"((?: -\w+)+)/g)) if (!read('scripts/setup.ps1').includes(`]$${w}`)) out.push(`no switch -${w}`);
   for (const w of named(/Setup\.command"((?: --[\w-]+)+)/g)) if (!read('scripts/mac/setup.mjs').includes(`flag('${w}')`)) out.push(`no switch --${w}`);
   return out;
@@ -47,11 +49,18 @@ test('INSTALL.md: its commands exist, every guide has the line for Claude', () =
   assert.deepEqual(installProblems(text), []);
   assert.ok(text.includes(`--uninstall-extension ${ext.publisher}.${ext.name}`) && /setup\.ps1" -Yes/.test(text) && /Setup\.command" --yes/.test(text));
   for (const f of ['README.md', 'README.uk.md', 'START-HERE.txt']) assert.match(read(f), /: https:\/\/github\.com\/sserggooo\/claude-dashboard\r?$/m, f);
-  assert.equal(installProblems('"$HOME/claude-dashboard/no.ps1" x/scripts/setup.ps1" -Wrong Setup.command" --wrong').length, 3, 'negative');
+  assert.equal(installProblems('"$HOME/claude-dashboard/no.ps1" x/scripts/setup.ps1" -Wrong Setup.command" --wrong claude-dashboard/scripts/no.mjs').length, 4, 'negative');
+  // what the page asks Claude to follow, and the codes of the script
+  assert.match(text, /^## Connect an account$/m);
+  for (const lang of ['uk', 'en']) assert.ok(DICTS[lang]['acc.ask'].includes('Connect an account'), lang);
+  assert.deepEqual([...text.matchAll(/^ +\| (\d) \|/gm)].map((m) => +m[1]), [0, 1, 2, 3]);
 });
 test('the open repository gets no internal notes', async (t) => {
   if (!fs.existsSync(path.join(ROOT, 'scripts/publish.mjs'))) return t.skip('this is the open one');
-  const { isInternal } = await import('../scripts/publish.mjs');
+  const { isInternal, openNotes } = await import('../scripts/publish.mjs');
+  // under the name CLAUDE.md it gets the notes for everybody, never ours
+  assert.deepEqual([openNotes(read('docs/CLAUDE.open.md')), openNotes(read('CLAUDE.md'))], [true, false]);
+  assert.ok(!isInternal('docs/CLAUDE.open.md'));
   assert.deepEqual(['CLAUDE.md', 'docs/progress.txt', 'docs/lessons.md', 'scripts/publish.mjs', 'README.md', 'docs/api.md'].map(isInternal), [true, true, true, true, false, false]);
 });
 test('no Russian in any tracked file or file name; the private language is not tracked', (t) => {
@@ -96,8 +105,8 @@ const RULES = [
   { name: 'the Keychain is only read, only the item of Claude Code, and only by accounts.mjs', files: () => [...list('server', '.mjs'), ...list('scripts/mac', '.mjs')], bad: /(?:add|delete|set)-(?:generic|internet)-password|dump-keychain|unlock-keychain|find-internet/, sample: "['delete-generic-password']" },
   { name: 'the password of a Keychain item is asked for in one place', files: () => [...list('server', '.mjs').filter((f) => f !== 'server/accounts.mjs'), ...list('scripts/mac', '.mjs')], bad: /find-generic-password'[^\]]*'-[wg]'/, sample: "['find-generic-password', '-s', name, '-w']" },
   { name: 'a Mac window is only shown: no keys, no clicks, no text into a terminal', files: () => ['server/mac.mjs', ...list('scripts/mac', '.applescript')], bad: /keystroke|key code|\bclick\b|do script|write text|System Events|\bclose\b/i, sample: 'do script "ls" in w' },
-  { name: 'the theme comes from theme.js only', files: () => ['public/style.css'], bad: /prefers-color-scheme/, sample: '@media (prefers-color-scheme: dark) {' },
-  { name: 'blue is for what can be pressed: not for amounts, not for finished sessions', files: () => ['public/style.css'], bad: /^\.(fill|bd-fill|lc-[\w-]+|dot\.done|badge\.done|sess-card\.done|now\.done|toast|bell)\b[^{]*\{[^}]*var\(--(series-1|fill|link)\)|--heat-\d: #(b6d5f8|6aabf1)/m, sample: '.fill { background: var(--series-1); }' },
+  { name: 'the theme comes from theme.js only', files: () => ['public/style.css', 'public/colors.css'], bad: /prefers-color-scheme/, sample: '@media (prefers-color-scheme: dark) {' },
+  { name: 'blue is for what can be pressed: not for amounts, not for finished sessions', files: () => ['public/style.css', 'public/colors.css'], bad: /^\.(fill|bd-fill|lc-[\w-]+|dot\.done|badge\.done|sess-card\.done|now\.done|toast|bell)\b[^{]*\{[^}]*var\(--(series-1|fill|link)\)|--heat-\d: #(b6d5f8|6aabf1)/m, sample: '.fill { background: var(--series-1); }' },
   { name: 'git is only asked', files: () => list('server', '.mjs'), bad: /git\w*\([^)]*'(add|commit|checkout|reset|stash|fetch|pull|push|clean|gc|switch|merge|rebase)'/, sample: "git(repo, 'fetch')" },
 ];
 for (const { name, files, bad, sample } of RULES) {
@@ -109,6 +118,25 @@ for (const { name, files, bad, sample } of RULES) {
     assert.match(sample, bad, 'negative');
   });
 }
+// Owner, 2026-12-23: everything works on the computer of the person who uses it, the author sees nobody. So the whole program, not only
+// the server, may talk to itself and to the one address of Anthropic. Links that a person clicks are no calls.
+const CALLS = /\b(?:fetch|sendBeacon)\s*\(\s*([^,)]*)|\bhttps?\.(?:request|get)\s*\(\s*([^,)]*)|WebRequest\]::Create\(([^)]*)\)|\bcurl\b([^`\n]*)|\b(XMLHttpRequest|WebSocket|EventSource|WebClient|HttpClient|HttpWebRequest|Invoke-WebRequest|Invoke-RestMethod(?! -Method Post -Uri "\$\(\$url\)api\/settings")|Start-BitsTransfer|TcpClient|UdpClient|URLSession|NSURL\w*|net\.(?:connect|createConnection|Socket)|tls\.connect|dgram|node:(?:https|tls|dgram|http2|dns))\b/g;
+const OWN = [/^`?'?\/api\//, /^\{ host: '127\.0\.0\.1'$/, /^"(?:\$url\$Path|http:\/\/127\.0\.0\.1:\$Port\/)"$/, /--noproxy '\*' \$\{more\} http:\/\/127\.0\.0\.1:\$\{PORT\}\//, /^'https:\/\/api\.anthropic\.com\/api\/oauth\/usage'$/];
+const foreignCalls = (code) => [...code.matchAll(CALLS)].map((m) => m.slice(1).find((x) => x !== undefined).trim()).filter((to) => !OWN.some((re) => re.test(to)));
+test('rule: nothing is sent anywhere except the question to Anthropic', () => {
+  const inside = (dir) => fs.readdirSync(path.join(ROOT, dir), { recursive: true }).map((f) => `${dir}/${f.replaceAll('\\', '/')}`);
+  const files = ['server', 'public', 'scripts', 'vscode-ext', 'my'].flatMap(inside).concat(fs.readdirSync(ROOT)).filter((f) => /\.(m?js|ps1|cs|command|cmd|sh|applescript|html)$/.test(f));
+  assert.ok(files.length > 60, String(files.length));
+  // comments may name a program; the demo server only answers
+  const code = (f) => read(f).split('\n').map((l) => l.replace(/(^|\s)(\/\/|#(?!!)|rem )\s.*$/, '')).join('\n');
+  assert.deepEqual(files.flatMap((f) => foreignCalls(code(f)).map((to) => `${f}: ${to}`)), []);
+  assert.match(read('scripts/setup.ps1'), /\$url = "http:\/\/127\.0\.0\.1:/, 'the address that setup.ps1 tells the language to');
+  const anthropic = files.filter((f) => /api\.anthropic\.com/.test(code(f)));
+  assert.deepEqual(anthropic, ['server/accounts.mjs']);
+  for (const bad of ["fetch('https://example.com')", 'fetch(address)', "https.get('https://example.com')", "http.request({ host: 'example.com'", 'curl -s https://example.com', 'Invoke-WebRequest $x', "navigator.sendBeacon('https://example.com')", '[Net.WebRequest]::Create("https://example.com")', "net.connect(443, 'example.com')", "import https from 'node:https'"]) assert.equal(foreignCalls(bad).length > 0, true, bad);
+  assert.deepEqual(foreignCalls("fetch('/api/state')"), []);
+});
+
 test('rule: no dependencies; texts reach PowerShell only through the environment', () => {
   const pkg = JSON.parse(read('package.json'));
   for (const k of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']) assert.equal(pkg[k], undefined, k);

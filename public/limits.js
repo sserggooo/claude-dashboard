@@ -1,5 +1,7 @@
 // Account limits: one generic view of usage.limits for the header chips, the Overview rows and the Limits tab.
-import { el } from './dom.js';
+import { $, el, button, morph } from './dom.js';
+import { page } from './page.js';
+import { openAccounts } from './accounts.js';
 import { t, span, ago, at, hm } from './i18n.js';
 
 const WEEK = 7 * 86400e3;
@@ -61,6 +63,7 @@ export function accountNote(a, now) {
   if (!a.usage && ['rate', 'http', 'network'].includes(a.state)) parts.push(t('lim.none'));
   const known = ['rate', 'auth', 'expired', 'http', 'network', 'nologin', 'offline'];
   if (known.includes(a.state)) parts.push(t(`lim.state.${a.state}`));
+  if (a.state === 'expired' && a.command) parts.push(t('acc.itsCommand', { command: a.command }));
   if (a.state === 'rate' && retry) parts.push(t('lim.retry', { at: retry }));
   return parts.length ? parts.join(' ') : null;
 }
@@ -89,16 +92,16 @@ export function limitChips(d, now, open) {
 }
 
 // ---------- Overview: one short row per limit ----------
-export function accountCompact(a, now) {
+export function accountCompact(a, now, many = false) {
   const note = accountNote(a, now);
   const views = viewLimits(a, now);
   return el('div', { class: 'lim-acc', 'data-key': `ovacc:${a.id}` },
     el('div', { class: 'lim-acc-head' }, el('h3', { text: a.label }), planName(a.plan) && !a.label.includes(planName(a.plan)) ? el('span', { class: 'chip', text: planName(a.plan) }) : null),
     views.map((v) => {
-      const pace = paceText(v, now);
+      const pace = paceText(v, now), used = el('span', { class: `lim-val ${v.level}`, text: v.used === null ? '—' : many ? `${v.used}%` : t('lim.used', { n: v.used }) });
+      if (many) return el('div', { class: `lim-line${pace ? ' soon' : ''}`, 'data-key': `ovlim:${v.key}`, title: [v.used === null ? null : t('lim.used', { n: v.used }), resetText(v, now), pace].filter(Boolean).join(' · ') }, el('span', { class: 'lim-name', text: v.title }), trackWithTime(v), used);
       return el('div', { class: 'lim-row', 'data-key': `ovlim:${v.key}` },
-        el('span', { class: 'lim-name', text: v.title }),
-        el('span', { class: `lim-val ${v.level}`, text: v.used === null ? '—' : t('lim.used', { n: v.used }) }),
+        el('span', { class: 'lim-name', text: v.title }), used,
         trackWithTime(v),
         el('span', { class: `lim-reset${v.reset && !v.expired ? '' : ' long'}`, title: resetText(v, now), text: resetShort(v, now) }),
         pace ? el('span', { class: `lim-pace${v.used === 100 ? ' critical' : ''}`, title: pace, text: paceShort(v, now) }) : null);
@@ -132,4 +135,13 @@ export function accountCard(a, count, now) {
     extra && typeof extra.pct === 'number' ? el('p', { class: 'small', 'data-key': 'extra', text: t('lim.extra', { n: Math.round(extra.pct) }) }) : null,
     !views.length && !note ? el('p', { class: 'empty', text: t('lim.none') }) : null,
     views.some((v) => v.passed !== null && v.pct !== null) ? el('p', { class: 'small muted foot', 'data-key': 'foot', text: [t('lim.tick'), a.state === 'ok' && a.fetchedAt && now - a.fetchedAt <= 5 * 60e3 ? t('lim.numbersFrom', { ago: ago(a.fetchedAt, now) }) : null].filter(Boolean).join(' ') }) : null);
+}
+export function renderLimits(d, all, now) {
+  const on = !!d.settings?.tray;
+  morph($('accounts'), [
+    d.accounts.map((a) => accountCard(a, all.filter((s) => s.account === a.id).length, now)),
+    // any number of accounts: the last place is always free for one more
+    el('button', { type: 'button', class: 'card acc-add', 'data-key': 'acc-add', onclick: openAccounts },
+      el('b', { text: t(d.accounts.length ? 'acc.add' : 'acc.first') }), el('span', { class: 'small muted', text: t(d.accounts.length ? 'acc.addHint' : 'lim.noAccounts') }))]);
+  morph($('tray'), d.accounts.length ? [el('span', { class: 'muted small grow', text: t('tray.what') }), button(t(on ? 'tray.off' : 'tray.on'), () => page.change({ tray: !on }), null, { 'data-key': 'tray' })] : []);
 }

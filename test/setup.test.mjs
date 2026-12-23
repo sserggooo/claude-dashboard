@@ -14,7 +14,7 @@ const h = makeHome({ port: 4394 });
 const { parseConfig } = await import('../server/config-parse.mjs');
 const { toastLang, toastText } = await import('../server/toast-text.mjs');
 const { codeStamp } = await import('../server/server.mjs');
-const { build, readZip, textProblems, zipProblems, TOP } = await import('../scripts/package.mjs');
+const { build, OPEN_NOTES, readZip, textProblems, zipProblems, TOP } = await import('../scripts/package.mjs');
 test.after(() => h.remove());
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
@@ -389,16 +389,19 @@ test('package: a clean ZIP, and a refusal for every kind of leak', (t) => {
   git('add', '-A');
   put('config.json', '{}');
   put('.data/tokens.json', '{}');
+  put('my/page.js', 'export default {}'); // changes of this person: git does not see them
 
   const done = build(repo);
   assert.equal(done.out, zip);
-  assert.ok(!done.files.some((f) => /^(CLAUDE\.md|config\.json|test\/|\.|docs\/(progress|lessons))/.test(f)), done.files.join());
+  assert.ok(!done.files.some((f) => /^(docs\/CLAUDE|config\.json|test\/|\.|docs\/(progress|lessons))/.test(f)), done.files.join());
   // the system's own unpacker reads it, byte for byte
   const out = path.join(repo, 'dist', 'out');
   fs.mkdirSync(out);
   execFileSync(process.platform === 'win32' ? path.join(SYSTEM, 'tar.exe') : 'tar', ['-xf', `../${path.basename(zip)}`], { cwd: out, windowsHide: true });
   assert.deepEqual(fs.readdirSync(out), ['claude-dashboard']);
-  for (const f of done.files) assert.ok(fs.readFileSync(path.join(out, TOP, f)).equals(fs.readFileSync(path.join(repo, f))), f);
+  // our own CLAUDE.md stays here, the one for everybody goes in under its name (in the open repository it has that name already)
+  const source = (f) => (f === 'CLAUDE.md' && fs.existsSync(path.join(repo, OPEN_NOTES)) ? OPEN_NOTES : f);
+  for (const f of done.files) assert.ok(fs.readFileSync(path.join(out, TOP, f)).equals(fs.readFileSync(path.join(repo, source(f)))), f);
 
   // a new file nobody added
   put('notes.txt', 'x');
@@ -432,5 +435,7 @@ test('package checks: allowed examples pass, a damaged ZIP does not', () => {
   assert.deepEqual(textProblems('the user opens the page', 'user'), [], 'a user name that is an ordinary word');
   assert.equal(textProblems('/c/Users/bob/x "D:\\\\Users\\\\bob\\\\x"', 'ann').length, 2);
   assert.ok(zipProblems([{ name: 'other/x.txt', data: Buffer.from('') }], 'ann').some((p) => p.includes('outside')));
+  const about = (name, text) => zipProblems([{ name: TOP + name, data: Buffer.from(text) }], 'ann').filter((p) => p.startsWith(name)).length;
+  assert.deepEqual([about('CLAUDE.md', '# Dashboard'), about('CLAUDE.md', '# Claude Dashboard: notes for Claude Code\n'), about('my/page.js', 'x'), about('my/page.example.js', 'x')], [1, 0, 1, 0]);
   assert.throws(() => readZip(Buffer.from('nothing')), /not a ZIP/);
 });

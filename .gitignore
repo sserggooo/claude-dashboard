@@ -4,6 +4,11 @@
 # A private language of one copy (server/local-lang.mjs)
 /lang.local.json
 
+# What this person changed in the page (CUSTOMIZE.md)
+/my/*
+!/my/README.md
+!/my/*.example.*
+
 # Runtime files written by the server (pid, events, usage cache, token history)
 .data/
 

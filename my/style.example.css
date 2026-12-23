@@ -1,0 +1,21 @@
+/* An example of my/style.css. Copy this file to my/style.css, save, and the open page reloads itself.
+   It is loaded last, so it wins over public/colors.css and public/style.css. All names of colours are in public/colors.css. */
+
+/* light theme: a green instead of the blue */
+:root {
+  --series-1: #1f8a4c;     /* what can be pressed, the open tab */
+  --link: #17693a;         /* links and small text */
+  --fill: #17693a;         /* main buttons, white text on them */
+  --accent-2: #b7d36b;     /* the soft light in the corner of the menu */
+  --page: #f5f6f1;
+  --radius: 18px;          /* rounder cards */
+}
+/* dark theme */
+:root[data-theme="dark"] {
+  --series-1: #4cc27f;
+  --link: #4cc27f;
+  --fill: #1f7a45;
+  --accent-2: #7d9a3a;
+  --page: #0c0f0c;
+  --surface: #171b17;
+}

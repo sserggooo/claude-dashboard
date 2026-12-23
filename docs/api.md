@@ -25,6 +25,7 @@ Git numbers: at once after a commit, a staged file or a switch of branch; edited
     {
       now, build, notify: bool,
       platform: 'win32'|'darwin'|...,                // the computer of the server: the page chooses words and commands by it
+      self: { root, node },                          // folder of the dashboard and its Node.js: for the line of "Add account"
       configBroken: bool,                            // config.json is not valid JSON: ignored, the page says so
       historyUnsaved: bool,                          // the token history does not reach the disk: the page says so
       settings: { lang: 'uk'|'en'|<private code>|null, projectsChosen: bool, tray: bool },
@@ -33,9 +34,11 @@ Git numbers: at once after a commit, a staged file or a switch of branch; edited
       events: [Event]
     }
 
-Account = one Claude login. Profiles (`~/.claude*`) with the same accountUuid are one account.
+Account = one Claude login. Profiles (`~/.claude*`) with the same accountUuid and organization are one account: a personal and a company plan of one
+person have limits of their own. Accounts with the same plan are told apart by the folder: "Pro", "Pro · work".
 
     { id, label, dirs: ['.claude', ...], plan, tier, email,
+      command: 'claude'|'claude-work'|null,           // starts Claude Code with this account; null = there is no such command
       state: 'ok'|'rate'|'auth'|'expired'|'http'|'network'|'nologin'|'offline',
       fetchedAt, retryAt,                             // ms or null; usage may be older than state
       usage: null | {
@@ -130,9 +133,13 @@ The page builds the command (`claude --resume`) from id, cwd and configDir (null
 ## GET /lang.local.js
 An ES module: `export default null`, or `{ code, name, numbers, dates, page }` of `lang.local.json`.
 
+## GET /my/<file>
+Files that lie directly in the folder `my/` (js, css, svg, png, jpg, webp, woff2), never the examples. `/my/style.css` and `/my/page.js` always answer 200,
+empty when there is no such file. What `page.js` may export: `public/my.js`. They count in the build id, so an open page reloads itself.
+
 ## Static files
-The page is a set of ES modules in `public/`: `/app.js`, `/advice.js`, `/attention.js`, `/dom.js`, `/i18n.js`, `/limits.js`, `/past.js`,
-`/picker.js`, `/tokens.js`, and `/theme.js` (a plain script: light or dark before the first paint; all `text/javascript; charset=utf-8`), plus `/`, `/style.css`, `/logo.svg`. All of them count in the build id.
+The page is a set of ES modules in `public/` (which file does what: CUSTOMIZE.md) and `/theme.js` (a plain script: light or dark before the first paint; all
+`text/javascript; charset=utf-8`), plus `/`, `/colors.css`, `/style.css`, `/logo.svg`. All of them count in the build id.
 
 ## Codes and data instead of words
 - `resetsAt` is an ISO string; every other time is ms.

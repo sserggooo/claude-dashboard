@@ -11,20 +11,22 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 export const TOP = 'claude-dashboard/';
-const SKIP = [/^CLAUDE\.md$/, /^\.github\//, /^scripts\/publish\.mjs$/, /^docs\/(progress\.txt|lessons\.md)$/, /^test\//, /^\.(editorconfig|gitattributes|gitignore)$/];
+// In the private repository CLAUDE.md is about our work; what a user gets under that name lies in docs/CLAUDE.open.md.
+export const OPEN_NOTES = 'docs/CLAUDE.open.md', NOTES_TITLE = '# Claude Dashboard: notes for Claude Code\n';
+const SKIP = [/^\.github\//, /^scripts\/publish\.mjs$/, /^docs\/(progress\.txt|lessons\.md)$/, /^test\//, /^\.(editorconfig|gitattributes|gitignore)$/];
 // What must never be inside, checked in the finished ZIP and independent of git and of SKIP.
 const FORBIDDEN = [
-  /(^|\/)\.data(\/|$)/, /(^|\/)\.git(\/|$)/, /(^|\/)\.claude/, /(^|\/)\.env/, /credentials/i, /(^|\/)node_modules\//, /^dist\//, /^config\.json$/, /lang\.local/,
+  /(^|\/)\.data(\/|$)/, /(^|\/)\.git(\/|$)/, /(^|\/)\.claude/, /(^|\/)\.env/, /credentials/i, /(^|\/)node_modules\//, /^dist\//, /^config\.json$/, /lang\.local/, /^my\/(?!README\.md$|\w+\.example\.\w+$)/,
   /\.(vsix|pid|log|lnk|jsonl|zip)$/i, /(^|\/)(tokens|usage|events|settings|limits)(\.\w+)?\.json$/, ...SKIP,
 ];
 const REQUIRED = [
   'START-HERE.txt', 'Setup.cmd', 'Start.cmd', 'Stop.cmd', 'start.ps1', 'stop.ps1', 'package.json', 'config.example.json', 'LICENSE',
-  'README.md', 'README.uk.md', 'INSTALL.md', 'Setup.command', 'Start.command', 'Stop.command',
+  'README.md', 'README.uk.md', 'INSTALL.md', 'CUSTOMIZE.md', 'CLAUDE.md', 'my/README.md', 'my/page.example.js', 'my/style.example.css', 'scripts/add-account.mjs', 'Setup.command', 'Start.command', 'Stop.command',
   'scripts/mac/node.sh', 'scripts/mac/lib.mjs', 'scripts/mac/start.mjs', 'scripts/mac/stop.mjs', 'scripts/mac/setup.mjs', 'scripts/mac/texts.json',
   'scripts/mac/menubar.js', 'scripts/mac/focus-terminal.applescript', 'scripts/mac/focus-iterm.applescript', 'server/mac.mjs',
   'scripts/common.ps1', 'scripts/setup.ps1', 'scripts/setup-texts.json', 'scripts/install-shortcut.ps1', 'scripts/install-ext.ps1',
   'scripts/notify.ps1', 'scripts/tray.ps1', 'scripts/dash-win.ps1', 'scripts/win/main.cs', 'scripts/win/focus.cs', 'scripts/win/flash.cs', 'scripts/win/toast.cs', 'scripts/port.mjs', 'scripts/demo.mjs',
-  'server/server.mjs', 'server/config-parse.mjs', 'server/prices.json', 'public/index.html', 'public/app.js', 'public/theme.js', 'public/attention.js', 'public/i18n.js', 'public/style.css',
+  'server/server.mjs', 'server/config-parse.mjs', 'server/prices.json', 'public/index.html', 'public/app.js', 'public/theme.js', 'public/attention.js', 'public/i18n.js', 'public/colors.css', 'public/style.css',
   'vscode-ext/package.json', 'vscode-ext/extension.js', 'vscode-ext/request.js',
 ];
 const BINARY = /\.(png|jpe?g|gif|ico|webp|woff2?)$/i;
@@ -127,6 +129,7 @@ export function zipProblems(files, user) {
     if (FORBIDDEN.some((re) => re.test(rel))) out.push(`${rel}: must not be in the ZIP`);
     if (BINARY.test(rel)) continue;
     const text = data.toString('utf8');
+    if (rel === 'CLAUDE.md' && !text.startsWith(NOTES_TITLE)) out.push(`${rel}: these are our own notes`);
     out.push(...textProblems(text, user).map((p) => `${rel}: ${p}`));
     if (/\.cmd$/i.test(rel) && /(^|[^\r])\n/.test(text)) out.push(`${rel}: needs CRLF line ends, cmd.exe misreads LF`);
     if (/\.(command|sh|applescript)$/.test(rel) && text.includes('\r')) out.push(`${rel}: needs LF line ends, a Mac misreads CRLF`);
@@ -146,11 +149,13 @@ export function build(root) {
   const tracked = [...new Set(git('--cached'))].sort();
   const gone = tracked.filter((f) => !fs.existsSync(path.join(root, f)));
   if (gone.length) fail('Files that git knows are missing in the folder:', gone);
-  const wanted = tracked.filter((f) => !SKIP.some((re) => re.test(f)));
+  const ours = tracked.includes(OPEN_NOTES);
+  const wanted = tracked.filter((f) => !SKIP.some((re) => re.test(f)) && !(ours && f === 'CLAUDE.md'));
+  const nameOf = (f) => TOP + (f === OPEN_NOTES ? 'CLAUDE.md' : f);
 
   const version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`odd version in package.json: ${version}`);
-  const zip = writeZip(wanted.map((f) => ({ name: TOP + f, data: fs.readFileSync(path.join(root, f)), mtime: fs.statSync(path.join(root, f)).mtime })));
+  const zip = writeZip(wanted.map((f) => ({ name: nameOf(f), data: fs.readFileSync(path.join(root, f)), mtime: fs.statSync(path.join(root, f)).mtime })));
 
   // Checked under a temporary name: a ZIP with the final name has always passed.
   const out = path.join(root, 'dist', `claude-dashboard-${version}.zip`);

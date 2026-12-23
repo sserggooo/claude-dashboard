@@ -174,6 +174,36 @@ export const DICTS = {
     'lim.tick': 'Риска на смузі показує, скільки часу вікна вже минуло. Якщо смуга довша, ліміт витрачається швидше, ніж минає час.',
     'lim.source': 'офіційні цифри Anthropic',
 
+    'acc.add': 'Додати акаунт',
+    'acc.first': 'Підключити акаунт',
+    'acc.addHint': 'Маєш кілька акаунтів, наприклад Pro і Max? Підключи скільки завгодно, їхні ліміти буде видно поруч.',
+    'acc.startsWith': 'запускається командою {command}',
+    'acc.itsCommand': 'Його команда: {command}.',
+    'acc.title': 'Акаунти Claude',
+    'acc.private': 'Усе залишається на цьому комп’ютері. Вхід виконує сам Claude Code у твоєму браузері, а дашборд лише питає в Anthropic, скільки ліміту використано. Ніхто інший твоїх акаунтів не бачить, навіть автор дашборда.',
+    'acc.firstHow': 'Відкрий термінал, запусти цю команду й увійди у свій акаунт. Він з’явиться тут сам.',
+    'acc.waitFirst': 'Чекаю на вхід. Це вікно помітить його саме.',
+    'acc.more': 'Додати ще один',
+    'acc.step1': 'Дай йому коротку назву',
+    'acc.nameHint': 'З назви вийде команда {command}, якою запускається Claude Code із цим акаунтом.',
+    'acc.nameBad': 'Лише малі латинські літери, цифри й дефіс, наприклад work.',
+    'acc.taken': 'Ця назва вже зайнята: {label}.',
+    'acc.step2': 'Скопіюй рядок',
+    'acc.way.claude': 'Для Claude Code',
+    'acc.way.terminal': 'Для термінала',
+    'acc.ask': 'Підключи до мого дашборда ще один акаунт Claude, назва: {name}. Зроби це за розділом «Connect an account» у файлі {file}',
+    'acc.copy': 'Копіювати',
+    'acc.step3': 'Увійди, коли відкриється браузер',
+    'acc.step3Hint': 'Подивись, який акаунт показує сторінка входу. Якщо не той, спочатку вийди на claude.ai і почни знову.',
+    'acc.wait': 'Чекаю на вхід в акаунт «{name}». Це вікно помітить його саме.',
+    'acc.same': '«{name}» увійшов в акаунт, який уже підключено ({label}): браузер пам’ятав попередній вхід. Вийди на claude.ai, увійди там в інший акаунт і зроби крок 2 ще раз.',
+    'acc.done': 'Підключено: {label}',
+    'acc.doneStart': 'Claude Code із цим акаунтом запускає команда:',
+    'acc.doneShown': 'Його ліміти вже на вкладці «Ліміти».',
+    'acc.another': 'Додати ще',
+    'acc.close': 'Готово',
+    'my.mistake': 'У файлі my/page.js помилка, тому не всі твої зміни діють: {why}',
+
     'tok.period': 'Період',
     'tok.period.month': '30 днів',
     'tok.period.quarter': '3 місяці',
@@ -488,6 +518,36 @@ export const DICTS = {
     'lim.tick': 'The mark on the bar shows how much of the window has passed. If the bar is longer than the mark, you are using the limit faster than the window passes.',
     'lim.source': 'official numbers from Anthropic',
 
+    'acc.add': 'Add account',
+    'acc.first': 'Connect an account',
+    'acc.addHint': 'Several accounts, for example Pro and Max? Connect as many as you have and see their limits side by side.',
+    'acc.startsWith': 'starts with {command}',
+    'acc.itsCommand': 'Its command: {command}.',
+    'acc.title': 'Claude accounts',
+    'acc.private': 'Everything stays on this computer. Claude Code itself signs you in, in your own browser, and the dashboard only asks Anthropic how much of your limits is used. Nobody else can see your accounts, not even the author of the dashboard.',
+    'acc.firstHow': 'Open a terminal, run this command and sign in to your account. It shows up here by itself.',
+    'acc.waitFirst': 'Waiting for the sign-in. This window notices it by itself.',
+    'acc.more': 'Add one more',
+    'acc.step1': 'Give it a short name',
+    'acc.nameHint': 'The name becomes the command {command}, which starts Claude Code with this account.',
+    'acc.nameBad': 'Only small latin letters, digits and dashes, for example work.',
+    'acc.taken': 'This name is taken: {label}.',
+    'acc.step2': 'Copy the line',
+    'acc.way.claude': 'For Claude Code',
+    'acc.way.terminal': 'For a terminal',
+    'acc.ask': 'Connect one more Claude account to my dashboard, name: {name}. Follow the part "Connect an account" in {file}',
+    'acc.copy': 'Copy',
+    'acc.step3': 'Sign in when the browser opens',
+    'acc.step3Hint': 'Look at which account the sign-in page shows. If it is the wrong one, sign out at claude.ai first and start again.',
+    'acc.wait': 'Waiting for the sign-in of “{name}”. This window notices it by itself.',
+    'acc.same': '“{name}” got an account that is connected already ({label}): the browser was still signed in there. Sign out at claude.ai, sign in with the other account and do step 2 again.',
+    'acc.done': 'Connected: {label}',
+    'acc.doneStart': 'This command starts Claude Code with the account:',
+    'acc.doneShown': 'Its limits are on the Limits tab now.',
+    'acc.another': 'Add another',
+    'acc.close': 'Done',
+    'my.mistake': 'my/page.js has a mistake, so not all of your changes are in effect: {why}',
+
     'tok.period': 'Period',
     'tok.period.month': '30 days',
     'tok.period.quarter': '3 months',
@@ -665,13 +725,19 @@ export function setMac(on) {
   mac = on;
   return true;
 }
+// Words of my/page.js (my.js): they win in every language.
+let own = {};
+export function setWords(words) {
+  for (const k of Object.keys(words)) if (!DICTS.en[k]) throw new Error(`words: there is no text "${k}"`);
+  own = words;
+}
 export function detectLang(tag) {
   const l = String(tag || '').toLowerCase().split('-')[0];
   return DICTS[l] ? l : 'en';
 }
 export function t(key, p) {
   if (mac && DICTS.en[`${key}.mac`]) key = `${key}.mac`;
-  let s = DICTS[cur][key] ?? DICTS.en[key];
+  let s = own[key] ?? DICTS[cur][key] ?? DICTS.en[key];
   if (s === undefined) return key;
   if (typeof s === 'object') s = s[rules.select(p?.n ?? 0)] ?? s.other;
   if (!p) return s;

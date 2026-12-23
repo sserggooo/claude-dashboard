@@ -1,23 +1,17 @@
 // Past sessions on the History tab: search by title, project and typed prompts, and the command that continues one.
 import { $, el, button, morph } from './dom.js';
 import { t, ago, fmtTok, num, isMac } from './i18n.js';
+import { copyText } from './actions.js';
 
 let hooks = { visible: () => false, openWindow: () => {} };
 let data = null, failed = false, asked = '', timer = 0, turn = 0;
 
 // PowerShell, the terminal of Windows, or the shell of a Mac. Single quotes: nothing inside a folder name is a command.
-const quoted = (s) => `'${String(s).replace(/['\u2018\u2019\u201a\u201b]/g, '$&$&')}'`;
-const shQuoted = (s) => `'${String(s).replaceAll("'", "'\\''")}'`;
+export const quoted = (s) => `'${String(s).replace(/['\u2018\u2019\u201a\u201b]/g, '$&$&')}'`;
+export const shQuoted = (s) => `'${String(s).replaceAll("'", "'\\''")}'`;
 export function resumeCommand(s, mac = isMac()) {
   if (mac) return `cd ${shQuoted(s.cwd)} && ${s.configDir ? `CLAUDE_CONFIG_DIR=${shQuoted(s.configDir)} ` : ''}claude --resume ${String(s.id).replace(/[^\w-]/g, '')}`;
   return [`Set-Location -LiteralPath ${quoted(s.cwd)}`, s.configDir ? `$env:CLAUDE_CONFIG_DIR = ${quoted(s.configDir)}` : null, `claude --resume ${String(s.id).replace(/[^\w-]/g, '')}`].filter(Boolean).join('; ');
-}
-async function copy(s, btn) {
-  let ok = true;
-  try { await navigator.clipboard.writeText(resumeCommand(s)); } catch { ok = false; }
-  btn.dataset.busy = '1'; // morph() leaves it alone
-  btn.textContent = t(ok ? 'past.copied' : 'past.copyFailed');
-  setTimeout(() => { delete btn.dataset.busy; btn.textContent = t('past.copy'); }, 2500);
 }
 function row(s, now) {
   const facts = [s.project, s.account, ago(s.at, now), t('past.prompts', { n: s.prompts }), s.spent ? t('sess.spent', { v: fmtTok(s.spent) }) : null];
@@ -27,7 +21,7 @@ function row(s, now) {
       s.text && s.text !== s.title ? el('div', { class: 'past-text', text: s.text }) : null,
       el('div', { class: 'small muted', text: facts.filter(Boolean).join(' · ') })),
     s.open ? button(t('win.open'), (e) => hooks.openWindow(s.open, e.currentTarget), 'past-go', { 'data-key': 'open' })
-      : s.folderExists ? button(t('past.copy'), (e) => copy(s, e.currentTarget), 'past-go', { 'data-key': 'copy', title: resumeCommand(s) })
+      : s.folderExists ? button(t('past.copy'), (e) => copyText(resumeCommand(s), e.currentTarget, t('past.copy')), 'past-go', { 'data-key': 'copy', title: resumeCommand(s) })
         : el('span', { class: 'small muted past-go', 'data-key': 'gone', text: t('pick.missing') }));
 }
 export function renderPast() {

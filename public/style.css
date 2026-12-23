@@ -1,54 +1,4 @@
-/* Colours have jobs: blue = what can be pressed; teal = measured amounts (limits, calendar); green = works, amber = waits or
-   close to a limit, red = over it; dark = finished. <html data-theme> comes from theme.js. */
-:root {
-  color-scheme: light;
-  --page: #f4f4f4;
-  --surface: #ffffff;
-  --ink: #191919;
-  --ink-2: #666666;
-  --hair: #e7e7e7;
-  --base: #c2c2c2;
-  --series-1: #257de0;
-  --link: #1a68c0; /* blue for small text, and below white text: contrast 4.5 : 1 and more */
-  --fill: #1a68c0;
-  --data: #0b8f7a;
-  --done: #3b4250;
-  --on-done: #ffffff;
-  --waiting-ink: #8a5a00;
-  --good: #0aac23;
-  --warning: #fbb315;
-  --critical: #dc3c3d;
-  --on-warning: #0b0b0b;
-  --tint-done: #eef0f3;
-  --tint-info: #e8f1fc;
-  --tint-waiting: #fff6e0;
-  --radius: 12px;
-  --accent-2: #7a4ff0;
-  --shadow: 0 1px 2px rgba(20, 30, 60, .05), 0 2px 8px rgba(20, 30, 60, .04);
-  --shadow-hover: 0 2px 4px rgba(20, 30, 60, .07), 0 8px 22px rgba(20, 30, 60, .08);
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --page: #0b0b0b;
-  --surface: #191919;
-  --ink: #efefef;
-  --ink-2: #9c9c9c;
-  --hair: #303030;
-  --base: #474747;
-  --series-1: #338ced;
-  --link: #338ced;
-  --fill: #2068c0;
-  --data: #00a888;
-  --done: #ccd1da;
-  --on-done: #16181c;
-  --waiting-ink: var(--warning);
-  --tint-done: #23262c;
-  --tint-info: #13243a;
-  --tint-waiting: #2e2510;
-  --accent-2: #9a78ff;
-  --shadow: none;
-  --shadow-hover: 0 6px 20px rgba(0, 0, 0, .45);
-}
+/* How the page looks, part by part in the order of the screen. The colours are in colors.css. */
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
 h1 { font-size: 18px; margin: 0; font-weight: 600; white-space: nowrap; }
@@ -337,6 +287,13 @@ pre.progress {
 .lim-val.critical { color: var(--critical); }
 .lim-reset, .lim-pace { grid-column: 1 / -1; }
 .lim-reset { font-size: 12px; color: var(--ink-2); }
+.lim-line { display: grid; grid-template-columns: minmax(0, 5fr) minmax(50px, 4fr) auto; gap: 0 10px; align-items: center; font-size: 13px; padding: 1px 0; }
+.lim-line .lim-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lim-line .track { height: 6px; margin: 0; }
+.lim-line .lim-val { min-width: 54px; text-align: right; }
+.lim-line.soon .lim-val::before { content: "▲ "; color: var(--warning); }
+.acc-hint { justify-self: start; padding-left: 0; }
+.acc-hint::before { content: "+ "; }
 .lim-note { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-2); }
 
 .ov-list { list-style: none; margin: 0; padding: 4px 0; }
@@ -398,6 +355,39 @@ pre.progress {
 .pick-edit { flex: 1; padding: 3px 8px !important; }
 #picker-more { margin-top: 8px; border-top: 1px solid var(--hair); padding: 8px 0; }
 
+/* ---------- Claude accounts: the free place on the Limits tab and the dialog ---------- */
+.acc-add { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; min-height: 96px; text-align: left; border-style: dashed; border-color: var(--base); box-shadow: none; background: none; }
+.acc-add b { color: var(--link); font-size: 15px; font-weight: 600; }
+.acc-add b::before { content: "+ "; }
+.acc-dlg .picker-body { padding-bottom: 20px; }
+.acc-dlg p { margin: 0; }
+.acc-private { padding: 10px 12px; border-radius: 10px; background: var(--tint-info); font-size: 13px; }
+.acc-list { list-style: none; margin: 12px 0 0; padding: 0; }
+.acc-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--hair); }
+.acc-row:first-child { border-top: 0; }
+.acc-mark { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #ffffff; background: var(--good); }
+.acc-mark.old { background: var(--warning); color: var(--on-warning); }
+.acc-dlg code { font: 12.5px/1.5 Consolas, ui-monospace, monospace; }
+.acc-cmd { padding: 2px 8px; border-radius: 6px; background: var(--page); border: 1px solid var(--hair); white-space: nowrap; }
+.acc-more { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hair); font-size: 16px; }
+.acc-steps { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.acc-step { display: flex; gap: 12px; }
+.acc-step .grow { display: flex; flex-direction: column; gap: 7px; }
+.acc-step h3 { line-height: 24px; }
+.acc-n { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--done); color: var(--on-done); }
+.acc-name-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.acc-name-row input { flex: 1 1 160px; }
+.acc-name-row button { padding: 3px 12px; font-size: 13px; border-color: var(--hair); }
+.acc-name-row button[aria-pressed="true"] { border-color: var(--series-1); color: var(--link); }
+.acc-copy { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; border-radius: 10px; background: var(--page); border: 1px solid var(--hair); }
+.acc-copy code { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.acc-copy button { flex: none; }
+.acc-wait { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.acc-same { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--warning); background: var(--tint-waiting); font-size: 13px; }
+.acc-done { margin-top: 14px; padding: 14px; border-radius: 12px; border: 1px solid var(--good); display: flex; flex-direction: column; gap: 10px; }
+.acc-done h3::before { content: "✓ "; color: var(--good); }
+.acc-btns { display: flex; justify-content: flex-end; gap: 8px; }
+
 /* ---------- history: past sessions, notifications ---------- */
 .past-card { margin-bottom: 18px; }
 #past-search { width: min(520px, 100%); }
@@ -416,8 +406,6 @@ button.past-go { padding: 3px 12px; }
   .sess-card.flash, .toast, .bell, .sk, .spinner, .flash, #refresh .refresh-ico { animation: none !important; }
 }
 /* ---------- tokens ---------- */
-:root { --heat-0: var(--hair); --heat-1: #80cbb8; --heat-2: #45b39c; --heat-3: #12806d; --heat-4: #064c40; }
-:root[data-theme="dark"] { --heat-0: #2a2a2a; --heat-1: #0d5c4e; --heat-2: #12806d; --heat-3: #22b09a; --heat-4: #9fe6d7; }
 .tok-controls { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-bottom: 14px; }
 .seg { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .seg-label { font-size: 12px; color: var(--ink-2); margin-right: 4px; }
@@ -503,6 +491,10 @@ button.past-go { padding: 3px 12px; }
   #ov-sessions > .ov-list { flex: 0 1 auto; min-height: 120px; overflow-y: auto; }
   .ov-block .lim-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
   .ov-pair { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 14px; }
+  /* a part was taken out in my/page.js: its neighbour gets the place */
+  .ov-pair > .ov-block:only-child { grid-column: 1 / -1; }
+  #panel-overview:not(:has(.ov-side > *)) { grid-template-columns: minmax(0, 1fr); }
+  .ov-side { gap: 12px; }
   .ov-side { min-width: 0; display: flex; flex-direction: column; max-height: calc(100vh - var(--head-h, 62px) - 10px); padding-bottom: calc(var(--toasts-h, 0px) + 20px); }
   body[data-tab="overview"] .toasts { right: 20px; bottom: 12px; width: calc((100vw - 270px) * .35); min-width: 300px; max-width: 440px; }
   .ov-block { margin: 0; }
@@ -518,6 +510,7 @@ button.past-go { padding: 3px 12px; }
   .usage .stat:not(:first-child) .stat-value { font-size: 15px; white-space: nowrap; }
   .usage .stat:not(:first-child) .stat-sub { display: none; }
   .lim-grid { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 8px 16px; }
+  .lim-grid.many { max-height: 46vh; overflow-y: auto; align-content: start; scrollbar-width: thin; }
   .lim-acc-head { margin-bottom: 2px; }
   .lim-row { grid-template-columns: minmax(0, 1fr) auto; padding: 1px 0 3px; }
   .lim-row > :nth-child(-n+2) { grid-row: 1; }
@@ -601,6 +594,7 @@ button.past-go { padding: 3px 12px; }
   .past-row { grid-template-columns: minmax(0, 1fr); }
   .past-go { justify-self: start; }
   .past-title, .past-text { white-space: normal; overflow-wrap: anywhere; }
+  .acc-copy { flex-direction: column; align-items: stretch; padding: 10px 12px; }
   .bd li { grid-template-columns: minmax(0, 1fr) 40px auto; }
   .pick-row { grid-template-columns: 20px minmax(0, 1fr) auto; }
   .pick-when { grid-column: 2; grid-row: 2; }

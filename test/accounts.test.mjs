@@ -23,7 +23,11 @@ test('groupAccounts: freshest login, config labels, equal plans, profile without
   const P = (dir, uuid, o) => ({ dir, uuid, email: null, plan: 'pro', tier: null, token: `t${dir}`, expiresAt: 5, ...o });
   const [a] = groupAccounts([P('.claude', 'u', { expiresAt: 1 }), P('.claude-b', 'u', { expiresAt: 9 }), P('.claude-c', 'u', { token: null })], []);
   assert.deepEqual([a.token, a.expiresAt, a.dirs.length], ['t.claude-b', 9, 3]);
-  assert.deepEqual(groupAccounts([P('.claude', 'u'), P('.claude-b', 'v')], []).map((x) => x.label), ['Pro (.claude)', 'Pro (.claude-b)']);
+  assert.deepEqual(groupAccounts([P('.claude', 'u'), P('.claude-b', 'v')], []).map((x) => x.label), ['Pro', 'Pro · b']);
+  // one person, two organizations: a plan of their own and one of a company; the first keeps the id that the token history knows
+  const two = groupAccounts([P('.claude', 'u', { org: 'o1' }), P('.claude-old', 'u'), P('.claude-team', 'u', { org: 'o2', plan: 'team' })], []);
+  assert.deepEqual(two.map((x) => [x.label, x.dirs]), [['Pro', ['.claude', '.claude-old']], ['Team', ['.claude-team']]]);
+  assert.deepEqual([two[0].id === accountId('u'), two[1].id === accountId('u')], [true, false]);
   assert.deepEqual(groupAccounts([P('.claude', 'u'), P('.claude-b', 'v')], [{ dir: '.claude-b', label: 'Work' }]).map((x) => x.label), ['Pro', 'Work']);
   assert.deepEqual(groupAccounts([P('.claude-x', null, { plan: null, token: null })], []).map((x) => [x.id, x.label]), [['.claude-x', 'claude-x']]);
   assert.equal(planLabel('max', 'default_claude_max_20x'), 'Max 20x');
@@ -104,6 +108,6 @@ test('polling: 3 min, refresh button 1 min, growing pause after 429', () => {
 
 test('publicAccount never carries the login', () => {
   const [acc] = groupAccounts([{ dir: '.claude', uuid: SECRETS.uuidMax, token: SECRETS.tokens[0], expiresAt: 1, plan: 'max', tier: null, email: null }], []);
-  assert.deepEqual(Object.keys(publicAccount(acc, null, null, 0)).sort(), ['dirs', 'email', 'fetchedAt', 'id', 'label', 'plan', 'retryAt', 'state', 'tier', 'usage']);
+  assert.deepEqual(Object.keys(publicAccount(acc, null, null, 0)).sort(), ['command', 'dirs', 'email', 'fetchedAt', 'id', 'label', 'plan', 'retryAt', 'state', 'tier', 'usage']);
   assert.equal(leaks(JSON.stringify(publicAccount(acc, null, null, 0))), false);
 });

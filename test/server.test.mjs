@@ -8,6 +8,7 @@ import { leaks, makeHome, reply, SECRETS, serve } from './fixtures/home.mjs';
 
 const PORT = 20000 + (process.pid % 20000);
 const h = makeHome({ port: PORT });
+process.env.DASH_MY = h.dir('my');
 const app = h.dir('Projects/app');
 h.transcript('.claude', app, '0bb75267-0000-4000-8000-000000000000', [
   { type: 'user', cwd: app, message: { role: 'user', content: 'fix the tests' } }, reply('m1', app, [1, 2, 3, 4, 5]),
@@ -298,7 +299,7 @@ test('HTTP: headers, methods, paths, no secrets in any answer', async (t) => {
   const same = await again(st.headers.etag);
   assert.deepEqual([same.status, same.body, same.headers['x-frame-options']], [304, '', 'DENY']);
   assert.equal((await again('"other"')).status, 200, 'negative');
-  assert.deepEqual(Object.keys(data).sort(), ['accounts', 'build', 'configBroken', 'events', 'historyUnsaved', 'notify', 'now', 'otherSessions', 'platform', 'projects', 'settings']);
+  assert.deepEqual(Object.keys(data).sort(), ['accounts', 'build', 'configBroken', 'events', 'historyUnsaved', 'notify', 'now', 'otherSessions', 'platform', 'projects', 'self', 'settings']);
   assert.deepEqual(data.projects.map((p) => [p.name, p.open, p.sessions.map((s) => [s.id, s.name, s.prompt, s.projectKey === p.key])]),
     [['app', true, [['0bb75267', 'Fixer', 'fix the tests', true]]]]);
   for (const path of ['/api/state', '/api/state?force=1', '/api/tokens', '/api/projects', '/api/search?q=fix', '/api/advice?days=30', '/api/tray']) {
@@ -306,6 +307,25 @@ test('HTTP: headers, methods, paths, no secrets in any answer', async (t) => {
     assert.equal(r.status, 200, path);
     assert.equal(leaks(r.body), false, `${path} must not contain tokens or account uuids`);
   }
+});
+
+test('my/: files of this person are served, nothing around them; a change reloads the open page', async (t) => {
+  const req = await serve(t, handler, PORT);
+  const get = async (f) => { const r = await req(`/my/${f}`); return [r.status, r.headers['content-type'], r.body]; };
+  const build = async () => (await req('/api/state')).json().build;
+  // without files of their own: empty ones, so the page has nothing to complain about
+  assert.deepEqual(await Promise.all([get('style.css'), get('page.js')]), [[200, 'text/css; charset=utf-8', ''], [200, 'text/javascript; charset=utf-8', 'export default null;\n']]);
+  const before = await build();
+  h.write('my/style.css', ':root { --page: red; }');
+  h.write('my/page.example.js', 'x');
+  h.write('my/notes.txt', 'x');
+  h.write('my/deep/a.js', 'x');
+  h.write('outside.js', 'x');
+  assert.equal((await get('style.css'))[2], ':root { --page: red; }');
+  for (const f of ['page.example.js', 'notes.txt', 'deep/a.js', 'none.js', '', '../outside.js', '..%2foutside.js', '%2e%2e/outside.js', 'constructor']) assert.equal((await get(f))[0], 404, f);
+  let now = before;
+  for (let i = 0; i < 40 && now === before; i++) { await new Promise((r) => setTimeout(r, 200)); now = await build(); }
+  assert.notEqual(now, before);
 });
 
 test('parseFocus reads the answer of scripts/win/focus.cs', () => {

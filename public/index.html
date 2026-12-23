@@ -7,7 +7,9 @@
 <title>Claude Dashboard</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
+<link rel="stylesheet" href="/colors.css">
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/my/style.css">
 <script type="module" src="/app.js"></script>
 </head>
 <body data-tab="overview">
@@ -50,6 +52,7 @@
       <p id="error" class="note error" role="alert" hidden></p>
       <p id="config-note" class="note" role="status" data-i18n="app.configBroken" hidden></p>
       <p id="history-note" class="note" role="status" data-i18n="app.historyUnsaved" hidden></p>
+      <p id="my-note" class="note error" role="alert" hidden></p>
       <p id="save-note" class="note error" role="alert" data-i18n="app.saveFailed" hidden></p>
       <section id="panel-overview" data-panel="overview" role="tabpanel" aria-labelledby="tab-overview">
         <!-- wide window: tokens | limits above sessions, projects on the right with room for the notifications below them -->
@@ -83,6 +86,14 @@
 
 <!-- notifications: bottom-right corner -->
 <div id="attention" class="toasts" hidden aria-live="polite" data-i18n-label="note.region"></div>
+
+<dialog id="accounts-dlg" class="picker acc-dlg" aria-labelledby="acc-title">
+  <div class="picker-head">
+    <h2 id="acc-title" class="grow" data-i18n="acc.title"></h2>
+    <button type="button" id="acc-close" class="link" data-i18n-label="acc.close">✕</button>
+  </div>
+  <div id="acc-body" class="picker-body"></div>
+</dialog>
 
 <dialog id="picker" class="picker" aria-labelledby="picker-title">
   <div class="picker-head">

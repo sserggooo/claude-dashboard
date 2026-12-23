@@ -8,6 +8,7 @@ import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { config, DATA, HOME, OFFLINE, QUIET } from './config.mjs';
 import { readJsonCached, swr, writeAtomic } from './helpers.mjs';
+import { commandOf } from './command.mjs';
 import { keychainNames } from './mac.mjs';
 
 const MIN = 60_000, HOUR = 60 * MIN;
@@ -17,14 +18,15 @@ const USAGE_ACTIVE = 5 * MIN, USAGE_TRAY = 15 * MIN; // without an open page: wh
 const BACKOFF_MIN = 5 * MIN, BACKOFF_MAX = 30 * MIN; // after "too many requests"
 
 // ---------- profiles and accounts ----------
-// A profile is a ~/.claude* folder that Claude Code uses (it has a login, transcripts or sessions).
+// A profile is a ~/.claude* folder that Claude Code uses (it has a login, transcripts or sessions). On a Mac a new one has only
+// .claude.json at first: its sign-in is in the Keychain.
 export function profileDirs() {
   return swr('profiles', 10_000, async () => {
     const entries = await fsp.readdir(HOME, { withFileTypes: true }).catch(() => []);
     const out = [];
     for (const d of entries) {
       if (!d.isDirectory() || !/^\.claude(-[\w.-]+)?$/.test(d.name)) continue;
-      const used = ['.credentials.json', 'projects', 'sessions'].some((f) => fs.existsSync(path.join(HOME, d.name, f)));
+      const used = ['.credentials.json', '.claude.json', 'projects', 'sessions'].some((f) => fs.existsSync(path.join(HOME, d.name, f)));
       if (used) out.push(d.name);
     }
     return out.sort();
@@ -40,12 +42,15 @@ export function planLabel(plan, tier) {
 // A stable public id that does not reveal the account uuid.
 export const accountId = (uuid) => `a${crypto.createHash('sha256').update(`claude-dashboard:${uuid}`).digest('hex').slice(0, 10)}`;
 
-// Profiles with the same account uuid are one account; its freshest login is the one used for limits.
+// Profiles with the same account uuid are one account; its freshest login is the one used for limits. One person (one uuid) can
+// have a plan of their own and one of a company: limits belong to the organization, so these are two accounts. The organization of
+// the first profile keeps the plain id, the one the token history knows.
 // The returned objects hold `token`: they stay inside this module (publicAccount() makes the page's version).
 export function groupAccounts(profiles, labels = config.accounts) {
-  const groups = new Map();
+  const groups = new Map(), firstOrg = new Map();
+  for (const p of profiles) if (p.uuid && p.org && !firstOrg.has(p.uuid)) firstOrg.set(p.uuid, p.org);
   for (const p of profiles) {
-    const id = p.uuid ? accountId(p.uuid) : p.dir;
+    const id = !p.uuid ? p.dir : accountId(!p.org || p.org === firstOrg.get(p.uuid) ? p.uuid : `${p.uuid}:${p.org}`);
     if (!groups.has(id)) groups.set(id, { id, profiles: [] });
     groups.get(id).profiles.push(p);
   }
@@ -59,10 +64,11 @@ export function groupAccounts(profiles, labels = config.accounts) {
       token: login?.token || null, expiresAt: login?.expiresAt || null,
     };
   });
-  // two accounts with the same plan: tell them apart by the profile folder
+  // accounts with the same plan are told apart by the name of the folder: "Pro" (.claude), "Pro · work" (.claude-work)
   const labelsSeen = accounts.map((a) => a.label);
   for (const a of accounts) {
-    if (!a.ownLabel && labelsSeen.filter((l) => l === a.label).length > 1) a.label += ` (${a.dirs[0]})`;
+    const name = a.dirs.includes('.claude') ? '' : a.dirs[0].slice('.claude-'.length);
+    if (!a.ownLabel && name && labelsSeen.filter((l) => l === a.label).length > 1) a.label += ` · ${name}`;
   }
   return accounts;
 }
@@ -82,8 +88,8 @@ export function parseKeychain(out) {
   let all;
   try { all = JSON.parse(/^([0-9a-f]{2})+$/i.test(text) ? Buffer.from(text, 'hex').toString('utf8') : text); } catch { return null; }
   if (!isObject(all)) return null;
-  const { accessToken, expiresAt, subscriptionType, rateLimitTier, accountUuid } = isObject(all.claudeAiOauth) ? all.claudeAiOauth : {};
-  return { accessToken, expiresAt, subscriptionType, rateLimitTier, accountUuid };
+  const { accessToken, expiresAt, subscriptionType, rateLimitTier, accountUuid, organizationUuid } = isObject(all.claudeAiOauth) ? all.claudeAiOauth : {};
+  return { accessToken, expiresAt, subscriptionType, rateLimitTier, accountUuid, organizationUuid };
 }
 // The freshest sign-in of a profile, null = there is none. A locked Keychain or a refusal throws: that is not "signed out".
 export async function readKeychain(names, ask = askKeychain) {
@@ -120,7 +126,7 @@ async function readProfile(dir) {
   const o = kept || file?.claudeAiOauth || {};
   const meta = outer?.oauthAccount || inner?.oauthAccount || {};
   return {
-    dir, uuid: str(o.accountUuid) || str(meta.accountUuid), email: str(meta.emailAddress),
+    dir, uuid: str(o.accountUuid) || str(meta.accountUuid), org: str(o.organizationUuid) || str(meta.organizationUuid), email: str(meta.emailAddress),
     plan: str(o.subscriptionType), tier: str(o.rateLimitTier), token: str(o.accessToken), expiresAt: num(o.expiresAt),
   };
 }
@@ -231,10 +237,11 @@ function refresh(acc) {
   }
   return inflight.get(acc.id);
 }
+// `command`: what starts Claude Code with this account, null = there is no such command.
 export function publicAccount(acc, u, state, now) {
   const { id, label, dirs, plan, tier, email } = acc;
   return {
-    id, label, dirs, plan, tier, email, state: state || u?.state || 'ok',
+    id, label, dirs, plan, tier, email, command: acc.command || null, state: state || u?.state || 'ok',
     fetchedAt: u?.fetchedAt || null, retryAt: u?.retryAt > now ? u.retryAt : null, usage: withExpired(u?.data || null, now),
   };
 }
@@ -267,5 +274,5 @@ async function currentInfo(acc, force) {
 export async function accountsInfo({ force = false, usedIds = new Set() } = {}) {
   const all = await readAccounts();
   const list = all.filter((a) => a.token || usedIds.has(a.id));
-  return Promise.all((list.length ? list : all.slice(0, 1)).map((a) => currentInfo(a, force)));
+  return Promise.all((list.length ? list : all.slice(0, 1)).map(async (a) => currentInfo({ ...a, command: await commandOf(a.dirs) }, force)));
 }

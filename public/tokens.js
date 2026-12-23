@@ -234,6 +234,7 @@ function renderOverviewCard() {
   const s = scopeOf('all', 'month');
   const week = sum(lastDays(7).flatMap((k) => rowsOf(k, 'all')));
   const what = [caption(s.metric), unpricedNote(s.total, s.metric)].filter(Boolean).join(' ');
+  if (!$('ov-tokens')) return;
   morph($('ov-tokens'), [
     el('div', { class: 'sec-head', 'data-key': 'head' },
       el('h2', { class: 'grow', title: what, text: t('ov.usage') }),
@@ -346,7 +347,7 @@ function renderTokensTab() {
 
 export function renderTokens(forced) {
   if (!data) {
-    if (failed) for (const id of ['ov-tokens', 'tokens']) morph($(id), [el('p', { class: 'card error', text: t('tok.failed') })]);
+    if (failed) for (const id of ['ov-tokens', 'tokens']) if ($(id)) morph($(id), [el('p', { class: 'card error', text: t('tok.failed') })]);
     return;
   }
   const panel = hooks.panel();

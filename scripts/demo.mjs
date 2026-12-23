@@ -16,6 +16,8 @@
 //   badconfig  config.json has an error                         unsaved   the token history cannot be written
 //   limitnews  a warning at 80% and an old reset                thrifty   nothing to save on Tokens
 //   cold       one more conversation whose cache is cold        mac       the words and commands of a Mac
+//   one        one account, a second one (work) signs in after 6 s   same      it is the same account again
+//   team       four accounts                                       crowd     seven accounts
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,6 +30,7 @@ const PORT = Number(arg('port', process.env.DASH_DEMO_PORT || 4555));
 const parseCases = (s) => new Set(String(s || '').split(',').map((x) => x.trim()).filter(Boolean));
 
 let cases = parseCases(arg('case', process.env.DASH_DEMO || ''));
+let caseAt = Date.now(); // when these cases were chosen
 let lang = null, langGuess = 'en';
 const on = (c) => cases.has(c);
 const MIN = 60e3, HOUR = 3600e3, DAY = 86400e3;
@@ -163,11 +166,11 @@ function accounts() {
   const usage = (limits, extra = null) => ({ warning: 75, critical: 90, limits, extra });
   const five = on('full') ? 100 : on('fast') ? 71 : 42;
   const a = {
-    id: 'a1', label: 'Max 5x', dirs: ['.claude', '.claude-2'], plan: 'max', tier: 'default_claude_max_5x', email: 'you@example.com', state: 'ok', fetchedAt: now - MIN, retryAt: null,
+    id: 'a1', label: 'Max 5x', dirs: on('one') || on('same') ? ['.claude'] : ['.claude', '.claude-2'], command: 'claude', plan: 'max', tier: 'default_claude_max_5x', email: 'you@example.com', state: 'ok', fetchedAt: now - MIN, retryAt: null,
     usage: usage([lim('session', five, 128 * MIN, 5 * HOUR), lim('weekly_all', 63, 3 * DAY + 4 * HOUR, 7 * DAY), lim('weekly_scoped', 0, null, 7 * DAY, 'Fable')]),
   };
   const b = {
-    id: 'b2', label: 'Pro', dirs: ['.claude-work'], plan: 'pro', tier: 'default_claude_pro', email: 'work@example.com', state: 'ok', fetchedAt: now - 2 * MIN, retryAt: null,
+    id: 'b2', label: 'Pro', dirs: ['.claude-work'], command: 'claude-work', plan: 'pro', tier: 'default_claude_pro', email: 'work@example.com', state: 'ok', fetchedAt: now - 2 * MIN, retryAt: null,
     usage: usage([lim('session', 82, 47 * MIN, 5 * HOUR), lim('weekly_all', 28, 5 * DAY + 14 * HOUR, 7 * DAY)], { pct: 12, used: 6, limit: 50 }),
   };
   if (on('rate')) Object.assign(a, { state: 'rate', fetchedAt: T0 - 6 * MIN, retryAt: T0 + 14 * MIN });
@@ -176,6 +179,12 @@ function accounts() {
   if (on('expired')) { a.usage.limits[0] = lim('session', 88, -12 * MIN, 5 * HOUR); Object.assign(a, { state: 'rate', fetchedAt: T0 - 40 * MIN, retryAt: T0 + 5 * MIN }); }
   if (on('login')) Object.assign(b, { state: 'expired', fetchedAt: T0 - 9 * HOUR, usage: usage([lim('session', 82, -5 * HOUR, 5 * HOUR), lim('weekly_all', 28, 5 * DAY, 7 * DAY)]) });
   if (on('nologin')) Object.assign(b, { state: 'nologin', plan: null, tier: null, email: null, usage: null, fetchedAt: null });
+  const signedIn = now - caseAt > 6e3;
+  if (on('same')) return [signedIn ? { ...a, dirs: ['.claude', '.claude-work'] } : a];
+  if (on('one')) return signedIn ? [a, b] : [a];
+  if (on('team') || on('crowd')) return [a, b, { ...b, id: 'c3', label: 'Pro · personal', dirs: ['.claude-personal'], command: 'claude-personal', email: 'home@example.com', usage: usage([lim('session', 8, 200 * MIN, 5 * HOUR), lim('weekly_all', 3, 6 * DAY, 7 * DAY)]) },
+    { ...a, id: 'd4', label: 'Team', plan: 'team', dirs: ['.claude-team'], command: 'claude-team', email: 'team@example.com', usage: usage([lim('session', 96, 31 * MIN, 5 * HOUR), lim('weekly_all', 71, 2 * DAY, 7 * DAY)]) },
+    ...(on('crowd') ? ['e5', 'f6', '07'].map((id, i) => ({ ...b, id, label: `Pro · client-${i + 1}`, dirs: [`.claude-client-${i + 1}`], command: `claude-client-${i + 1}`, email: `client${i + 1}@example.com` })) : [])];
   return [a, b];
 }
 
@@ -255,7 +264,7 @@ function state() {
     const mine = all.filter((s) => s.projectKey === keyOf(r[1]));
     return { key: keyOf(r[1]), name: nameOf(r), root: r[1], live: r[0] === 'shop' ? 'https://shop.example' : null, lastActiveAt: T0 - r[3], open: mine.length > 0, missing: r[2] === 'missing', sessions: mine, git: gitOf(r[0]), progress: r[0] === 'shop' ? { file: 'progress.txt', title: 'Current state', text: w('state') } : null };
   });
-  return { now: Date.now(), build: buildId(), platform: on('mac') ? 'darwin' : 'win32', notify: true, configBroken: on('badconfig'), historyUnsaved: on('unsaved'), settings: settings(), accounts: accounts(), projects, otherSessions: all.filter((s) => !shown.has(s.projectKey)), events: events() };
+  return { now: Date.now(), build: buildId(), platform: on('mac') ? 'darwin' : 'win32', self: on('mac') ? { root: '/Users/you/claude-dashboard', node: '/opt/homebrew/bin/node' } : { root: 'C:\\Users\\you\\claude-dashboard', node: 'node.exe' }, notify: true, configBroken: on('badconfig'), historyUnsaved: on('unsaved'), settings: settings(), accounts: accounts(), projects, otherSessions: all.filter((s) => !shown.has(s.projectKey)), events: events() };
 }
 function pickerList() {
   const all = sessions(), shown = new Set(shownKeys());
@@ -316,9 +325,16 @@ http.createServer((req, res) => {
   if (url.pathname === '/api/search') return json(200, search(url.searchParams.get('q') || ''));
   if (url.pathname === '/api/advice') return json(200, advice(url.searchParams.get('days') === '30' ? 30 : 7));
   if (url.pathname === '/api/tray') return json(200, { on: tray, pct: 82, level: 'warning', hint: 'Max 5x: 42% / 63%\nPro: 82% / 28%', open: 'Open the dashboard', hide: 'Remove the icon' });
-  if (url.searchParams.has('case')) { cases = parseCases(url.searchParams.get('case')); chosen = null; for (const k of Object.keys(names)) delete names[k]; }
+  if (url.searchParams.has('case')) { cases = parseCases(url.searchParams.get('case')); caseAt = Date.now(); chosen = null; for (const k of Object.keys(names)) delete names[k]; }
   if (url.searchParams.has('lang')) lang = ['uk', 'en'].includes(url.searchParams.get('lang')) ? url.searchParams.get('lang') : null;
   if (url.pathname === '/lang.local.js') return send(200, TYPES.js, 'export default null;\n');
+  // --my=<folder> shows somebody's own changes with invented data, for example --my=my
+  const own = /^\/my\/([\w.-]+\.(js|css|svg|png))$/.exec(url.pathname);
+  if (own) {
+    const file = arg('my', '') && path.resolve(arg('my', ''), own[1]);
+    if (file && fs.existsSync(file)) return send(200, TYPES[own[2]] || 'image/png', fs.readFileSync(file));
+    return own[1] === 'page.js' ? send(200, TYPES.js, 'export default null;\n') : own[1] === 'style.css' ? send(200, TYPES.css, '') : send(404, 'text/plain', 'Not found');
+  }
   const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
   if (!/^[\w-]+\.(html|js|css|svg)$/.test(file) || !fs.existsSync(path.join(PUBLIC, file))) return send(404, 'text/plain', 'Not found');
   return send(200, TYPES[file.split('.').pop()], fs.readFileSync(path.join(PUBLIC, file)));

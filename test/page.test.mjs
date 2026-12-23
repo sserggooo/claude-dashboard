@@ -9,7 +9,7 @@ const now = Date.now(), MIN = 60e3, DAY = 86400e3;
 const key = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const session = (id, extra) => ({ id, name: `Session ${id}`, status: 'idle', cwd: 'C:/x/shop', projectKey: 'c:/x/shop', account: 'a1', accountLabel: 'Max', steps: [], lastText: 'all done', ...extra });
 const state = {
-  now, build: 'b1', notify: true, configBroken: false, historyUnsaved: false, settings: { lang: 'en', projectsChosen: true },
+  now, build: 'b1', platform: 'win32', self: { root: 'C:\\Users\\you\\dash', node: 'C:\\node.exe' }, notify: true, configBroken: false, historyUnsaved: false, settings: { lang: 'en', projectsChosen: true },
   accounts: [{ id: 'a1', label: 'Max 5x', dirs: ['.claude'], plan: 'max', state: 'ok', fetchedAt: now, retryAt: null,
     usage: { warning: 75, critical: 90, extra: null, limits: [{ kind: 'session', scope: null, pct: 42, resetsAt: new Date(now + 60 * MIN).toISOString(), windowMs: 300 * MIN, expired: false }] } }],
   projects: [{ key: 'c:/x/shop', name: 'Shop', root: 'C:/x/shop', live: null, lastActiveAt: now, open: true, missing: false, sessions: [session('aaaa1111'), session('bbbb2222', { status: 'waiting' })],
@@ -35,6 +35,7 @@ const { resumeCommand } = await import('../public/past.js');
 const i18n = await import('../public/i18n.js');
 const { streaks } = await import('../public/tokens.js');
 const { attentionList, evKey } = await import('../public/attention.js');
+const { freeIdeas, lineFor, openAccounts, stateOf, tidyName } = await import('../public/accounts.js');
 await settle();
 
 test('every module loads and every tab has its content, also with damaged browser storage', () => {
@@ -147,6 +148,75 @@ test('Tokens: a price that is not known is named, never counted as zero; the str
   assert.match(tab.querySelectorAll('.stat')[0].textContent, /30/, 'the priced part only');
   assert.deepEqual(streaks([true, false, true, true, false]), { cur: 2, best: 2 });
   assert.deepEqual(streaks([true, true, true, false, false]), { cur: 0, best: 3 });
+});
+
+test('accounts: from none to several, a name, the line, the sign-in, the same account twice', async () => {
+  const body = () => $('acc-body').textContent, one = state.accounts, second = { ...one[0], id: 'b2', label: 'Pro', dirs: ['.claude-work'], command: 'claude-work', email: 'b@example.com' };
+  const answer = async (accounts) => { state.accounts = accounts; $('refresh').click(); await settle(); };
+  const press = (label) => $('acc-body').querySelectorAll('button').find((b) => b.textContent === label).click();
+  const copied = [];
+  Object.defineProperty(globalThis, 'navigator', { value: { language: 'en-US', clipboard: { writeText: async (x) => { copied.push(x); } } }, configurable: true });
+  document.querySelector('button[data-tab="limits"]').click();
+  // nobody is signed in: the first account needs neither a name nor our script
+  await answer([]);
+  assert.match($('accounts').textContent, /Connect an account/);
+  openAccounts();
+  assert.match(body(), /Everything stays on this computer[^]*claude[^]*Waiting/);
+  assert.equal($('acc-name'), null);
+  // it appears in the open window by itself
+  await answer(one);
+  assert.match(body(), /Max 5x[^]*Add one more[^]*"Connect an account" in C:\\Users\\you\\dash\\INSTALL\.md/);
+  $('accounts-dlg').close();
+  openAccounts();
+  assert.doesNotMatch(body(), /Waiting/, 'nothing was copied yet');
+  const field = $('acc-name');
+  assert.equal(field.value, 'work');
+  field.value = '---';
+  field.oninput({ currentTarget: field });
+  assert.match(body(), /Only small latin letters/);
+  assert.equal($('acc-body').querySelectorAll('.acc-copy').length, 0, 'no line with a name that does not fit');
+  field.value = 'My Work';
+  field.oninput({ currentTarget: field });
+  assert.equal(field.value, 'my-work');
+  press('work');
+  press('For a terminal');
+  press('Copy');
+  await settle();
+  assert.deepEqual(copied, ['node "C:\\Users\\you\\dash\\scripts\\add-account.mjs" work']);
+  assert.match(body(), /Waiting for the sign-in of “work”/);
+  // the browser was still signed in to the first account
+  await answer([{ ...one[0], dirs: ['.claude', '.claude-work'] }]);
+  assert.match(body(), /connected already \(Max 5x\)[^]*claude\.ai/);
+  await answer([one[0], second]);
+  assert.match(body(), /Connected: Pro[^]*claude-work/);
+  press('Add another');
+  assert.equal($('acc-name').value, 'personal');
+  assert.match(body(), /b@example\.com[^]*Add one more/);
+  $('accounts-dlg').close();
+  await answer(one);
+});
+
+test('Overview: from three accounts on every limit takes one line, with one there is a hint to add more', async () => {
+  const one = state.accounts, open = async (n) => { state.accounts = Array.from({ length: n }, (_, i) => ({ ...one[0], id: `n${i}`, label: `Max ${i}` })); $('refresh').click(); await settle(); };
+  const seen = () => ['.lim-row', '.lim-line', '.acc-hint'].map((c) => $('ov-limits').querySelectorAll(c).length);
+  document.querySelector('button[data-tab="overview"]').click();
+  const all = [];
+  for (const n of [1, 2, 3, 7]) { await open(n); all.push(seen()); }
+  assert.deepEqual(all, [[1, 0, 1], [2, 0, 0], [0, 3, 0], [0, 7, 0]]);
+  assert.match($('ov-limits').textContent, /Max 6[^]*42%/);
+  state.accounts = one;
+  $('refresh').click();
+  await settle();
+});
+
+test('accounts: names and lines for both systems', () => {
+  assert.deepEqual(['My Work', '--x', 'Робота', 'a/../b', 'x'.repeat(30)].map(tidyName), ['my-work', 'x', '', 'ab', 'x'.repeat(24)]);
+  const A = (...dirs) => [{ id: 'a', label: 'Pro', state: 'ok', dirs }];
+  assert.deepEqual([stateOf('work', A('.claude')).is, stateOf('work', A('.claude-work')).is, stateOf('work', A('.claude', '.claude-work')).is], ['free', 'done', 'same']);
+  assert.equal(stateOf('work', [{ ...A('.claude-work')[0], state: 'nologin' }]).is, 'free', 'a folder that is left from a sign-in that nobody finished');
+  assert.ok(!freeIdeas(A('.claude-work')).includes('work'));
+  assert.equal(lineFor('terminal', 'work', { root: "/Users/it's/dash", node: '/opt/homebrew/bin/node' }, true), "'/opt/homebrew/bin/node' '/Users/it'\\''s/dash/scripts/add-account.mjs' work");
+  assert.equal(lineFor('terminal', 'work', { root: 'C:\\a$b', node: 'n' }, false), "node 'C:\\a$b\\scripts\\add-account.mjs' work", 'PowerShell would read the $');
 });
 
 test('limits: a sentence about the pace under the bar, no chart', () => {
