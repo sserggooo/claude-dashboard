@@ -91,10 +91,13 @@ export function startServer() {
 // ---------- the page ----------
 // A window of its own needs a browser of the Chrome family; else the default browser opens a tab.
 const BROWSERS = ['Google Chrome', 'Microsoft Edge', 'Brave Browser', 'Chromium'];
-export async function openPage(url) {
+// A browser that was never opened before makes macOS ask "are you sure?", and "open" waits for the answer of the person. That may
+// take minutes and says nothing about the dashboard: after a few seconds we go on, the question stays on the screen.
+export async function openPage(url, { exec = run, patience = 5000 } = {}) {
+  const open = (...args) => Promise.race([exec('/usr/bin/open', args).then((r) => r.code === 0), wait(patience).then(() => true)]);
   for (const name of BROWSERS) {
     const app = findApp(name);
-    if (app && (await run('/usr/bin/open', ['-na', app, '--args', `--app=${url}`, '--window-size=1320,900'])).code === 0) return;
+    if (app && await open('-na', app, '--args', `--app=${url}`, '--window-size=1320,900')) return;
   }
-  await run('/usr/bin/open', [url]);
+  await open(url);
 }

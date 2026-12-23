@@ -20,7 +20,7 @@ const { parseProcs, sameProcess } = await import('../server/sessions.mjs');
 const { parseFocus } = await import('../server/windows.mjs');
 const { LANGS } = await import('../server/settings.mjs');
 const { agentFolder, agentText, appFolder, appSource, extensionPackage } = await import('../scripts/mac/setup.mjs');
-const { folderIn } = await import('../scripts/mac/lib.mjs');
+const { folderIn, openPage } = await import('../scripts/mac/lib.mjs');
 const { build, readZip, textProblems, zipProblems, TOP } = await import('../scripts/package.mjs');
 test.after(() => h.remove());
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -150,6 +150,15 @@ test('which folder a server runs from', () => {
   assert.equal(folderIn('/opt/homebrew/Cellar/node/24.1.0/bin/node /Users/you/my dash/server/server.mjs\n'), '/Users/you/my dash');
   assert.equal(folderIn('node server/server.mjs'), '');
   assert.deepEqual(['/usr/bin/python3 /x/server/server.mjs', 'vim /x/server/server.mjs', ''].map(folderIn), [null, null, null]);
+});
+test('opening the page: a question of macOS does not hold the start, another browser only after a failure', async (t) => {
+  process.env.DASH_APPS = h.dir('browsers');
+  t.after(() => { delete process.env.DASH_APPS; });
+  const calls = [], open = async (answer) => { calls.length = 0; await openPage('http://127.0.0.1:1/', { patience: 50, exec: (file, args) => { calls.push(args.length); return answer(args); } }); return calls; };
+  assert.deepEqual(await open(async () => ({ code: 0 })), [1], 'no browser of the family: the default one');
+  h.dir('browsers/Google Chrome.app');
+  assert.deepEqual(await open(() => new Promise(() => {})), [5], 'nobody answers the question: go on, no second window');
+  assert.deepEqual(await open(async (args) => ({ code: args.length > 1 ? 1 : 0 })), [5, 1]);
 });
 test('the editor helper is a readable package', () => {
   const files = readZip(extensionPackage());

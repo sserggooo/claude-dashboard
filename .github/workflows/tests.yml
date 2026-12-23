@@ -31,7 +31,7 @@ jobs:
           path: ~/tests.log
           retention-days: 3
       - name: install as Claude does (Mac)
-        if: always() && runner.os == 'macOS'
+        if: always() && startsWith(matrix.os, 'macos')
         timeout-minutes: 2
         shell: bash
         run: |
@@ -42,7 +42,7 @@ jobs:
           test ! -e "$HOME/Library/LaunchAgents/local.claude-dashboard.plist"
           sh "$HOME/claude-dashboard/Stop.command"
       - name: install as Claude does (Windows)
-        if: always() && runner.os == 'Windows'
+        if: always() && startsWith(matrix.os, 'windows')
         timeout-minutes: 3
         shell: bash
         run: |
@@ -54,7 +54,7 @@ jobs:
       # The icon in the menu bar and the page with invented data, to look at. Nothing here may hold the job: every program has a
       # time limit and writes to a file (a program left behind that holds the output keeps the step open until the job is cancelled).
       - name: pictures
-        if: always() && runner.os == 'macOS'
+        if: always() && startsWith(matrix.os, 'macos')
         timeout-minutes: 2
         shell: bash
         run: |
@@ -87,7 +87,7 @@ jobs:
           kill $(jobs -p)
           exit 0
       - uses: actions/upload-artifact@v7
-        if: always() && runner.os == 'macOS'
+        if: always() && startsWith(matrix.os, 'macos')
         with:
           name: pictures-${{ matrix.os }}
           path: pictures
