@@ -261,7 +261,7 @@ npm run package   # dist/claude-dashboard-<version>.zip for users, checked for p
 - For test runs: `DASH_HOME` (another home folder: no notifications, no limit requests, nothing saved unless `DASH_DATA` is set), `DASH_DATA`, `DASH_CONFIG`, `DASH_PORT`, `DASH_PRICES`, `DASH_OFFLINE=1` (no limit requests).
 - Another language for your own copy: put `lang.local.json` into the main folder, `{ "code": "pl", "name": "Polski", "numbers": "pl-PL", "dates": "pl-PL", "page": {…}, "toast": {…}, "setup": {…} }`. The keys are those of `public/i18n.js`, `server/toast-text.mjs` and `scripts/setup-texts.json`; missing texts are shown in English. The dashboard then uses only this language. Git and the ZIP leave the file out.
 - After changing `vscode-ext/`, raise its version and run `scripts\install-ext.ps1` again (on a Mac `Setup.command`).
-- GitHub runs the tests on Windows and on two versions of macOS after every push, and installs the dashboard there the way Claude does: [.github/workflows/tests.yml](.github/workflows/tests.yml).
+- GitHub runs the tests on Windows and on macOS (Apple silicon and Intel) after every push, and installs the dashboard there the way Claude does: [.github/workflows/tests.yml](.github/workflows/tests.yml).
 
 </details>
 
