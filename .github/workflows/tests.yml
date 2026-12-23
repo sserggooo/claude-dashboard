@@ -1,0 +1,94 @@
+# All tests on real computers of GitHub, then the dashboard is installed there the way INSTALL.md tells Claude to do it.
+# Runs after a push to main (or to "mac", for a trial before that) and by hand: Actions, Run workflow.
+name: tests
+on:
+  push:
+    branches: [main, mac]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15, macos-26]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: tests
+        timeout-minutes: 6
+        shell: bash
+        run: npm test 2>&1 | tee ~/tests.log
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: tests-${{ matrix.os }}
+          path: ~/tests.log
+          retention-days: 3
+      - name: install as Claude does (Mac)
+        if: always() && runner.os == 'macOS'
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          git clone -q "$GITHUB_WORKSPACE" "$HOME/claude-dashboard"
+          sh "$HOME/claude-dashboard/Setup.command" --yes
+          curl -s -f -m 10 -o /dev/null -w 'page: %{http_code}\n' http://127.0.0.1:4317/
+          test -d "$HOME/Applications/Claude Dashboard.app"
+          test ! -e "$HOME/Library/LaunchAgents/local.claude-dashboard.plist"
+          sh "$HOME/claude-dashboard/Stop.command"
+      - name: install as Claude does (Windows)
+        if: always() && runner.os == 'Windows'
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          git clone -q "$GITHUB_WORKSPACE" "$HOME/claude-dashboard"
+          powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME/claude-dashboard/scripts/setup.ps1" -Yes
+          curl -s -f -m 10 -o /dev/null -w 'page: %{http_code}\n' http://127.0.0.1:4317/
+          test -f "$HOME/Desktop/Claude Dashboard.lnk"
+          powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME/claude-dashboard/stop.ps1"
+      # The icon in the menu bar and the page with invented data, to look at. Nothing here may hold the job: every program has a
+      # time limit and writes to a file (a program left behind that holds the output keeps the step open until the job is cancelled).
+      - name: pictures
+        if: always() && runner.os == 'macOS'
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set +e
+          mkdir -p pictures
+          limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          limit 60 node scripts/demo.mjs --case=mac > pictures/demo.log 2>&1 &
+          for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -m 2 -o /dev/null http://127.0.0.1:4555/ && break; sleep 1; done
+          curl -s -m 5 -X POST -H 'X-Dash: 1' -H 'Content-Type: application/json' -d '{"tray":true}' http://127.0.0.1:4555/api/settings | head -c 300; echo
+          curl -s -m 5 http://127.0.0.1:4555/api/tray | head -c 300; echo
+          DASH_PORT=4555 DASH_LOCK="$RUNNER_TEMP/icon.pid" DASH_NODE="$(command -v node)" DASH_START=scripts/mac/start.mjs limit 45 osascript -l JavaScript scripts/mac/menubar.js > pictures/icon.log 2>&1 &
+          ICON=$!
+          limit 10 open -a Safari 'http://127.0.0.1:4555/#limits'
+          sleep 12
+          ps -o rss=,command= -p $ICON || echo 'the icon has ended'
+          limit 10 screencapture -x pictures/screen.png || echo 'no picture of the screen'
+          cat pictures/icon.log
+          # "Open window" with real windows of Terminal. Asked from inside Terminal: anybody else needs a yes of the user first, and
+          # nobody sits here to give it (then only the program comes to the front, seen on 2026-12-23).
+          printf '#!/bin/sh\nexec sleep 47\n' > "$RUNNER_TEMP/tab.command"
+          cat > "$RUNNER_TEMP/ask.command" <<ASK
+          #!/bin/sh
+          cd "$PWD" && "$(command -v node)" --input-type=module -e "const { mac } = await import('./server/mac.mjs'); console.log('open window:', await mac('focus', { DASH_PID: process.argv[1] }))" "\$(pgrep -f '^sleep 47' | head -1)" > pictures/focus.log 2>&1
+          ASK
+          chmod +x "$RUNNER_TEMP"/*.command
+          limit 10 open -a Terminal "$RUNNER_TEMP/tab.command"; sleep 5
+          limit 10 open -a Terminal "$RUNNER_TEMP/ask.command"; sleep 8
+          cat pictures/focus.log
+          limit 10 screencapture -x pictures/window.png
+          kill $(jobs -p)
+          exit 0
+      - uses: actions/upload-artifact@v7
+        if: always() && runner.os == 'macOS'
+        with:
+          name: pictures-${{ matrix.os }}
+          path: pictures
+          retention-days: 3

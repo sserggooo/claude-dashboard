@@ -1,0 +1,18 @@
+# Your own settings (paths, project names): start from config.example.json
+/config.json
+
+# A private language of one copy (server/local-lang.mjs)
+/lang.local.json
+
+# Runtime files written by the server (pid, events, usage cache, token history)
+.data/
+
+# Secrets
+.env*
+!.env.example
+
+# The ZIP made by `npm run package`
+/dist/
+
+node_modules/
+*.vsix

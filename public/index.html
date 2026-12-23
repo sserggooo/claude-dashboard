@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Claude Dashboard</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body data-tab="overview">
+<!-- every visible word comes from i18n.js (data-i18n*) -->
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <img class="logo" src="/logo.svg" alt="" width="38" height="38">
+      <div>
+        <h1 data-i18n="app.title"></h1>
+        <div class="brand-sub">Claude Dashboard</div>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" data-i18n-label="app.sections" aria-orientation="vertical">
+      <button type="button" role="tab" id="tab-overview" aria-controls="panel-overview" data-tab="overview"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg><span class="tab-label" data-i18n="tab.overview"></span></button>
+      <button type="button" role="tab" id="tab-sessions" aria-controls="panel-sessions" data-tab="sessions"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg><span class="tab-label" data-i18n="tab.sessions"></span><span class="tab-count" id="tc-sessions"></span></button>
+      <button type="button" role="tab" id="tab-limits" aria-controls="panel-limits" data-tab="limits"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a8.5 8.5 0 1 1 16 0"/><path d="M12 15l4-5"/><path d="M12 15h.01"/></svg><span class="tab-label" data-i18n="tab.limits"></span></button>
+      <button type="button" role="tab" id="tab-tokens" aria-controls="panel-tokens" data-tab="tokens"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-4M12 16V5M17 16V9"/></svg><span class="tab-label" data-i18n="tab.tokens"></span></button>
+      <button type="button" role="tab" id="tab-projects" aria-controls="panel-projects" data-tab="projects"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6h6l2 2.5h9V19h-17z"/></svg><span class="tab-label" data-i18n="tab.projects"></span><span class="tab-count" id="tc-projects"></span></button>
+      <button type="button" role="tab" id="tab-history" aria-controls="panel-history" data-tab="history"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9a8 8 0 1 1-.5 3"/><path d="M4 4.5V9h4.5"/><path d="M12 8v4.5l3 2"/></svg><span class="tab-label" data-i18n="tab.history"></span></button>
+    </nav>
+    <div class="side-foot">
+      <span id="updated" class="conn wait"><span class="conn-dot" aria-hidden="true"></span><span id="conn-text"></span></span>
+      <button id="refresh" type="button" data-i18n-title="app.refreshTitle"><span class="refresh-ico" aria-hidden="true">↻</span> <span data-i18n="app.refresh"></span></button>
+      <button id="theme" type="button" role="switch" aria-checked="false"><span data-i18n="app.theme"></span><span class="knob" aria-hidden="true"><span class="thumb"><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg><svg class="moon" viewBox="0 0 24 24"><path d="M20.5 14.2A8.8 8.8 0 0 1 9.8 3.5a8.8 8.8 0 1 0 10.7 10.7z"/></svg></span></span></button>
+      <select id="lang" data-i18n-label="app.language" data-i18n-title="app.language"></select>
+      <div class="keys muted small"><kbd>1</kbd>–<kbd>6</kbd> <span data-i18n="app.keysTabs"></span> · <kbd>R</kbd> <span data-i18n="app.keysRefresh"></span></div>
+    </div>
+  </aside>
+
+  <div class="main-col">
+    <header class="top">
+      <h2 id="greet" class="greet" data-i18n="conn.loading"></h2>
+      <div class="top-row">
+        <div id="summary" class="summary"></div>
+        <div id="limits-mini" class="limits-mini"></div>
+      </div>
+    </header>
+    <main>
+      <p id="error" class="note error" role="alert" hidden></p>
+      <p id="config-note" class="note" role="status" data-i18n="app.configBroken" hidden></p>
+      <p id="history-note" class="note" role="status" data-i18n="app.historyUnsaved" hidden></p>
+      <p id="save-note" class="note error" role="alert" data-i18n="app.saveFailed" hidden></p>
+      <section id="panel-overview" data-panel="overview" role="tabpanel" aria-labelledby="tab-overview">
+        <!-- wide window: tokens | limits above sessions, projects on the right with room for the notifications below them -->
+        <div class="ov-main">
+          <div class="ov-pair">
+            <div id="ov-tokens" class="ov-block"><div class="card sk sk-tall" aria-hidden="true"></div></div>
+            <div id="ov-limits" class="ov-block"><div class="card sk" aria-hidden="true"></div></div>
+          </div>
+          <div id="ov-sessions" class="ov-block"></div>
+        </div>
+        <div class="ov-side">
+          <div id="ov-projects" class="ov-block"></div>
+        </div>
+      </section>
+      <section id="panel-sessions" data-panel="sessions" role="tabpanel" aria-labelledby="tab-sessions" hidden><div id="sessions"></div></section>
+      <section id="panel-limits" data-panel="limits" role="tabpanel" aria-labelledby="tab-limits" hidden><div id="accounts" class="grid"></div><div id="tray" class="tray-line"></div></section>
+      <section id="panel-tokens" data-panel="tokens" role="tabpanel" aria-labelledby="tab-tokens" hidden><div id="tokens"><div class="card sk sk-tall" aria-hidden="true"></div></div></section>
+      <section id="panel-projects" data-panel="projects" role="tabpanel" aria-labelledby="tab-projects" hidden><div id="projects"></div></section>
+      <section id="panel-history" data-panel="history" role="tabpanel" aria-labelledby="tab-history" hidden>
+        <div class="card past-card">
+          <div class="sec-head"><h2 data-i18n="past.title"></h2><span id="past-count" class="muted small grow" role="status"></span></div>
+          <input id="past-search" type="search" autocomplete="off" maxlength="200" data-i18n-placeholder="past.search" data-i18n-label="past.search">
+          <p class="small muted" data-i18n="past.intro"></p>
+          <div id="past-list"></div>
+        </div>
+        <div id="events" class="card"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- notifications: bottom-right corner -->
+<div id="attention" class="toasts" hidden aria-live="polite" data-i18n-label="note.region"></div>
+
+<dialog id="picker" class="picker" aria-labelledby="picker-title">
+  <div class="picker-head">
+    <h2 id="picker-title" class="grow" data-i18n="pick.title"></h2>
+    <button type="button" id="picker-close" class="link" data-i18n-label="pick.cancel">✕</button>
+  </div>
+  <p class="muted small picker-intro" data-i18n="pick.intro"></p>
+  <input id="picker-search" type="search" autocomplete="off" data-i18n-placeholder="pick.search" data-i18n-label="pick.search">
+  <div id="picker-body" class="picker-body"></div>
+  <p id="picker-error" class="error" role="alert" hidden></p>
+  <div class="picker-foot">
+    <button type="button" id="picker-reset" class="link" data-i18n="pick.reset" data-i18n-title="pick.resetTitle"></button>
+    <span id="picker-count" class="muted small grow"></span>
+    <button type="button" id="picker-cancel" data-i18n="pick.cancel"></button>
+    <button type="button" id="picker-save" class="primary" data-i18n="pick.save"></button>
+  </div>
+</dialog>
+</body>
+</html>

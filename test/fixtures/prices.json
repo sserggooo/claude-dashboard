@@ -1,0 +1,10 @@
+{
+  "asOf": "2026-01-02",
+  "source": "test fixture, not real prices",
+  "models": {
+    "model-a": { "input": 1, "output": 10, "cacheWrite5m": 2, "cacheWrite1h": 4, "cacheRead": 0.5, "fastMultiplier": 2 },
+    "model-long": { "input": 1, "output": 10, "cacheWrite5m": 2, "cacheWrite1h": 4, "cacheRead": 0.5,
+      "longPrompt": { "over": 1000, "input": 3, "output": 30, "cacheWrite5m": 6, "cacheWrite1h": 12, "cacheRead": 1.5 } },
+    "model-partial": { "input": 1, "output": 10 }
+  }
+}

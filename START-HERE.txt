@@ -1,0 +1,39 @@
+CLAUDE DASHBOARD
+
+
+ENGLISH
+
+The easy way: send Claude Code this line, it does the rest.
+   Install this dashboard for me: https://github.com/sserggooo/claude-dashboard
+
+By hand:
+1. Unpack the whole ZIP into a folder where it can stay (right-click the ZIP, Extract All).
+2. Double-click Setup.cmd and answer a few questions. Enter accepts the suggested answer.
+3. The dashboard opens by itself. Later use the desktop shortcut or Start.cmd. Stop.cmd stops it.
+
+You need Windows 10 or 11 and Claude Code. If Node.js is missing, Setup offers to install it.
+If Windows shows "Windows protected your PC": More info, then Run anyway. "Open File - Security Warning": Run.
+New version: unpack it into the folder that contains the old claude-dashboard folder and agree to replace the files.
+Your data stays on your computer: the dashboard only asks Anthropic how much of your limits is used. The full guide is in README.md.
+
+MAC: unpack the ZIP and move the folder to your home folder. Open Terminal, type "sh " (with a space), drag Setup.command into the window
+and press Enter. Later open "Claude Dashboard" from the Applications folder of your user. Stop.command stops it.
+
+
+УКРАЇНСЬКА
+
+Найпростіше: надішли Claude Code цей рядок, решту він зробить сам.
+   Встанови мені цей дашборд: https://github.com/sserggooo/claude-dashboard
+
+Самостійно:
+1. Розпакуй увесь ZIP у теку, де він залишиться (права кнопка на ZIP, «Видобути все»).
+2. Двічі клацни на Setup.cmd і дай відповідь на кілька запитань. Enter погоджується із запропонованою відповіддю.
+3. Дашборд відкриється сам. Потім відкривай його ярликом на робочому столі або через Start.cmd. Stop.cmd його зупиняє.
+
+Потрібні Windows 10 або 11 і Claude Code. Якщо немає Node.js, Setup запропонує його встановити.
+Якщо Windows показує синє вікно "Windows protected your PC": «Докладніше», потім «Усе одно запустити». "Open File - Security Warning": «Запустити».
+Нова версія: розпакуй її в теку, у якій лежить стара тека claude-dashboard, і погодься замінити файли.
+Твої дані залишаються на комп’ютері: дашборд лише питає в Anthropic, скільки ліміту використано. Повна інструкція: README.uk.md.
+
+MAC: розпакуй ZIP і перенеси теку у свою домашню теку. Відкрий Термінал, набери "sh " (з пробілом), перетягни Setup.command у вікно
+і натисни Enter. Потім відкривай "Claude Dashboard" з теки «Програми» твого користувача. Stop.command його зупиняє.

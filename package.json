@@ -1,0 +1,15 @@
+{
+  "name": "claude-dashboard",
+  "version": "1.5.1",
+  "description": "Local dashboard for Claude Code on Windows and macOS: token history, account limits, live sessions, git and progress of your projects.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=24" },
+  "os": ["win32", "darwin"],
+  "scripts": {
+    "start": "node server/server.mjs",
+    "package": "node scripts/package.mjs",
+    "test": "node --test \"test/*.test.mjs\""
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "dash-terminal-focus",
+  "displayName": "Dashboard: show session terminal",
+  "description": "Local helper for Claude Dashboard: on the 'Open window' button, opens the terminal tab that runs that Claude Code session. Acts only on a fresh request from the dashboard.",
+  "version": "1.0.4",
+  "publisher": "local-dashboard",
+  "license": "MIT",
+  "engines": { "vscode": "^1.80.0" },
+  "main": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {}
+}

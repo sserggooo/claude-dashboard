@@ -1,0 +1,26 @@
+{
+  "_readme": [
+    "Optional. The dashboard works without a config: accounts and projects are found automatically,",
+    "and projects are chosen and renamed in the page. To change something else, copy this file to",
+    "config.json (it is not committed) and keep only the keys you need. Keys starting with _ are ignored.",
+    "port      local port of the page",
+    "home      folder that holds the .claude* profiles, when it is not your user folder",
+    "notify    enabled: watch at all; finished / waiting: which moments of a session; limits: 80, 95 and 100% of a limit",
+    "          and its reset; toast: system notification; popup: blink the taskbar button (Windows)",
+    "accounts  your own label for a profile folder, see _account_example",
+    "projects  one card for a folder with several repositories, or a link to the live site, see _project_example;",
+    "          only root is required"
+  ],
+  "port": 4317,
+  "notify": { "enabled": true, "finished": true, "waiting": true, "limits": true, "toast": true, "popup": true },
+  "accounts": [],
+  "projects": [],
+  "_account_example": { "dir": ".claude", "label": "Work account" },
+  "_project_example": {
+    "root": "C:/Users/you/Projects/my-project",
+    "name": "My project",
+    "live": "https://example.com",
+    "repo": "C:/Users/you/Projects/my-project/app",
+    "progress": "C:/Users/you/Projects/my-project/app/progress.txt"
+  }
+}
