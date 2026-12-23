@@ -118,12 +118,18 @@ function Find-Program([string]$Name) {
   }
 }
 
+# The first one in PATH that is new enough (an old one may stand before it), else the first one.
 function Get-DashNode {
-  $node = Find-Program 'node' | Select-Object -First 1
-  if (-not $node) { return [pscustomobject]@{ Path = $null; Version = $null; Ok = $false } }
-  $version = ([string](& $node --version)).Trim()
-  $ok = $version -match '^v(\d+)\.' -and [int]$Matches[1] -ge $DashNeedNode
-  [pscustomobject]@{ Path = $node; Version = $version; Ok = $ok }
+  $first = $null
+  foreach ($node in @(Find-Program 'node')) {
+    $version = ([string](& $node --version)).Trim()
+    $ok = $version -match '^v(\d+)\.' -and [int]$Matches[1] -ge $DashNeedNode
+    $found = [pscustomobject]@{ Path = $node; Version = $version; Ok = $ok }
+    if ($ok) { return $found }
+    if (-not $first) { $first = $found }
+  }
+  if ($first) { return $first }
+  [pscustomobject]@{ Path = $null; Version = $null; Ok = $false }
 }
 
 # VS Code and VSCodium: installed for this user, for everybody, or anywhere in PATH. One entry per editor.

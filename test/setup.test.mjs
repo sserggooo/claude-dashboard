@@ -137,7 +137,7 @@ const POWERSHELL = path.join(SYSTEM, 'WindowsPowerShell/v1.0/powershell.exe');
 // A copy of the dashboard in a folder with an awkward name. Nothing real is in reach: own desktop, startup folder, home,
 // editors and PATH; install-ext.ps1 can only find the fake code.cmd.
 function sandbox(t, port, { node = true, folder = 'Тека ї [x] & (1)' } = {}) {
-  const top = fs.mkdtempSync(path.join(os.tmpdir(), 'dash-setup-'));
+  const top = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'dash-setup-'))); // TEMP may be the short name, C:\\Users\\RUNNER~1
   const at = (...p) => path.join(top, ...p);
   t.after(() => {
     try { process.kill(Number(fs.readFileSync(at('data', 'server.pid'), 'utf8'))); } catch { /* no server, or Stop.cmd stopped it */ }
@@ -334,6 +334,17 @@ describe('setup wizard', { concurrency: Math.max(2, Math.min(8, os.availablePara
     fs.writeFileSync(s.at('cases.json'), '\uFEFF' + JSON.stringify(cases.map(([cwd, ws, titles]) => ({ cwd, ws, titles }))));
     assert.equal(ps('Add-Type -LiteralPath (Get-ChildItem -LiteralPath (Join-Path $env:T_ROOT "scripts\\win") -Filter *.cs | ForEach-Object { $_.FullName }); $all = Get-Content -LiteralPath $env:T_CASES -Raw -Encoding UTF8 | ConvertFrom-Json; ($all | ForEach-Object { [DashFocus]::Match($_.titles, $_.cwd, "C:\\Users\\me", $_.ws) }) -join ","',
       { T_ROOT: s.root, T_CASES: s.at('cases.json') }), cases.map((c) => c[3]).join());
+  });
+
+  test('an old Node.js that stands first in PATH does not hide a new one', async (t) => {
+    const s = sandbox(t, 4739, { node: false });
+    const [old, fresh] = ['old', 'new'].map((d) => s.at(d));
+    for (const [dir, v] of [[old, 'v18.20.0'], [fresh, 'v24.1.0']]) { fs.mkdirSync(dir); fs.writeFileSync(path.join(dir, 'node.cmd'), `@echo ${v}\r\n`); }
+    const check = (...dirs) => s.cmd('Setup.cmd', ['-AllowTemp', '-CheckOnly', '-Lang', 'en', '-Desktop', s.at('desk'), '-Startup', s.at('startup')], '', s.root, { Path: [...dirs, SYSTEM].join(';') });
+    const [both, only] = await Promise.all([check(old, fresh), check(old)]);
+    assert.match(both[1], /\[OK\] Node\.js v24\.1\.0/);
+    assert.equal(only[0], 1, only[1]);
+    assert.match(only[1], /v18\.20\.0 is too old/);
   });
 
   test('Node.js is installed only after a yes', async (t) => {
