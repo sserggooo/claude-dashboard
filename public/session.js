@@ -46,7 +46,7 @@ export function folderOf(s) {
   return parts[(depth || parts.length) - 1] || fileName(s.cwd);
 }
 // Context of a session = what Claude reads again before every step. Limits chosen by the owner.
-const CTX_WARN = 100_000, CTX_HIGH = 400_000;
+const CTX_WARN = 200_000, CTX_HIGH = 400_000;
 export const ctxLevel = (s) => (s.contextTokens >= CTX_HIGH ? 'high' : s.contextTokens >= CTX_WARN ? 'warn' : '');
 export function ctxChip(s) {
   if (!s.contextTokens) return el('span', { class: 'ctx none' }); // new or just cleared: nothing to show, the column stays

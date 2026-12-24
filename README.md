@@ -158,7 +158,7 @@ The dashboard keeps its own history, so old days stay even after Claude Code del
 
 ## Good to know
 
-- Every session shows its **context**: how many tokens Claude reads again before each step. From 100K it turns yellow, from 400K red. Then type `/compact` in that session to shorten the conversation, or `/clear` before a new task.
+- Every session shows its **context**: how many tokens Claude reads again before each step. From 200K it turns yellow, from 400K red. Then type `/compact` in that session to shorten the conversation, or `/clear` before a new task.
 - Next to it is the **cache**: for an hour (sometimes 5 minutes) after its last reply Claude rereads the conversation cheaply. When it is cold, the next message saves everything again.
 - **Helpers** (subagents) at work are listed on the card of their session, with the tokens they used.
 - Keys `1`–`6` switch tabs, `R` refreshes everything.

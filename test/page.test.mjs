@@ -299,6 +299,22 @@ test('a session with a card on the screen has no second "Open window" in the lis
   assert.match(row('aaaa1111').querySelector('.ctx').getAttribute('title'), /88/);
 });
 
+test('context: yellow from 200K, red from 400K, and the words say the same numbers', async () => {
+  const s = state.projects[0].sessions[1], was = s.contextTokens;
+  const chip = () => document.querySelectorAll('.ov-sess').find((n) => n.dataset.key === 'ov:bbbb2222').querySelector('.ctx');
+  for (const [n, level] of [[199_999, ''], [200_000, 'warn'], [399_999, 'warn'], [400_000, 'high']]) {
+    s.contextTokens = n;
+    $('refresh').click();
+    await settle();
+    for (const c of ['warn', 'high']) assert.equal(chip().classList.contains(c), c === level, `${n}: ${c}`);
+    const said = /Over (\d+)K|over (\d+)K/.exec(chip().getAttribute('title'));
+    assert.equal(said && Number(said[1] ?? said[2]), { '': null, warn: 200, high: 400 }[level], `${n}: the hint`);
+  }
+  s.contextTokens = was;
+  $('refresh').click();
+  await settle();
+});
+
 test('limits: forecast, reset window, notes', () => {
   const H = 3600e3, a = { usage: { warning: 75, critical: 90 }, fetchedAt: now, state: 'ok' };
   const at = (pct, left, extra) => viewLimit({ kind: 'session', pct, resetsAt: new Date(now + left).toISOString(), windowMs: 5 * H, ...extra }, a, now);

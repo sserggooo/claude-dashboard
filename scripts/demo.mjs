@@ -120,7 +120,7 @@ function sessions() {
   const list = [
     session('a1b2c3d4', { project: 'shop', name: w('cart'), status: 'waiting', age: 2 * MIN, prompt: w('cartP'), lastText: w('cartQ'),
       steps: [step('prompt', 24 * MIN, undefined, w('cartP')), step('tool', 20 * MIN, 'Edit', 'checkout.js'), step('tool', 9 * MIN, 'Bash', 'npm test'), step('text', 2 * MIN, undefined, w('cartQ'))] }),
-    session('e5f6a7b8', { project: 'shop', name: w('filters'), status: 'busy', age: 0, prompt: w('filtersP'), contextTokens: 151000, workdir: 'catalog', entrypoint: 'claude-vscode',
+    session('e5f6a7b8', { project: 'shop', name: w('filters'), status: 'busy', age: 0, prompt: w('filtersP'), contextTokens: 236000, workdir: 'catalog', entrypoint: 'claude-vscode',
       helpers: [{ id: 'aaa111', type: 'general-purpose', name: w('help1'), model: 'claude-sonnet-5-6', startedAt: T0 - 4 * MIN, running: { tool: 'Grep', text: '"price"' } }, { id: 'bbb222', type: 'general-purpose', name: w('help2'), model: 'claude-haiku-5-5', startedAt: T0 - 2 * MIN, running: null }],
       running: [{ tool: run[0], text: W[run[1]] ? w(run[1]) : run[1], at: Date.now() - (Date.now() % 6000) - MIN }],
       steps: [step('prompt', 12 * MIN, undefined, w('filtersP')), step('tool', 5 * MIN, 'Read', 'catalog.js'), step('tool', MIN, 'Bash', w('run1'), false)] }),
