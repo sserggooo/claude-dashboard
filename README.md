@@ -21,11 +21,15 @@ how much you have used, how much of your limits is left, and which session is wa
 
 </div>
 
-It runs on your own computer and only shows things: it never starts, stops or changes your sessions and projects.
+## What is it?
+
+A free app for people who use [Claude Code](https://claude.com/claude-code), the coding assistant that works in a terminal or an editor. With a few sessions open it is easy to lose track: which one is still working, which one has been waiting for your answer for ten minutes, will the limit last until the evening?
+
+The dashboard reads the files that Claude Code already keeps on your computer and puts the answers into one window that updates by itself. It only shows things: it never starts, stops or changes your sessions and projects, and your data stays with you.
 
 - **Overview**: today's usage and the last 30 days as a small calendar, limits, sessions and projects on one page.
 - **Limits**: the official 5-hour and weekly numbers, when they reset, and whether they last at your pace.
-- **Sessions**: what each open session is doing now, its last steps, and a button that brings its window to the front.
+- **Sessions**: what each open session is doing now, its last steps, and a button that brings its window to the front. On the first page the button appears when you point at a session.
 - **Notifications**: your computer tells you when a session has finished or needs your answer, when 80, 95 or 100% of a limit is used, and when it was reset.
 - **Past sessions**: search by your own words and copy the command that continues a session.
 - **What you could save**: long pauses, huge conversations and expensive models for small things, with numbers.

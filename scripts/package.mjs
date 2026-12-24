@@ -112,6 +112,14 @@ export function textProblems(text, user = os.userInfo().username) {
     const nobody = /^noreply@/i.test(m[0]) || /^users\.noreply\.github\.com$/i.test(m[1]); // made to hide a real address
     if (!nobody && !/(^|\.)(example\.(com|org|net)|example|test|invalid)$/i.test(m[1])) out.push(`line ${lineOf(m.index)}: email address: ${m[0]}`);
   }
+  // IP addresses; allowed: this computer itself and the ranges reserved for examples
+  for (const m of text.matchAll(/(?<![\w.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\w]|\.\d)/g)) {
+    if (!/^(127\.|0\.0\.0\.0$|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)/.test(m[0])) out.push(`line ${lineOf(m.index)}: IP address: ${m[0]}`);
+  }
+  for (const m of text.matchAll(/(?<![\w:])(?:2[0-9a-f]{3}|f[cde][0-9a-f]{2})(?::[0-9a-f]{0,4}){2,7}(?![\w:])/gi)) {
+    const whole = m[0].includes('::') || m[0].split(':').length === 8; // not a date or a time
+    if (whole && !/^2001:0?db8:/i.test(m[0])) out.push(`line ${lineOf(m.index)}: IP address: ${m[0]}`);
+  }
   if (user && !COMMON.has(user.toLowerCase())) {
     const m = new RegExp(`(?<![\\p{L}\\p{N}_])${escape(user)}(?![\\p{L}\\p{N}_])`, 'iu').exec(text);
     if (m) out.push(`line ${lineOf(m.index)}: Windows user name: ${m[0]}`);

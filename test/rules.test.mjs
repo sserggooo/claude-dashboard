@@ -31,6 +31,13 @@ test('no traces of a real person in any tracked text, also in files the ZIP leav
   assert.deepEqual([at('noreply', 'some.site'), at('1+a', 'users.noreply.github.com'), at('ann', 'some.site'), at('a.noreply', 'some.site'), at('ann', 'noreply.github.com')], [0, 0, 1, 1, 1]);
 });
 
+// Owner, 2026-12-24: no IP address anywhere. The files themselves are read by the test above.
+test('an IP address counts as a trace of a real person', () => {
+  const found = (text) => textProblems(text, 'ann').length;
+  for (const ip of ['10.1.2.3', '192.168.1.5', '8.8.4.4', 'fd00::1:2', 'fe80::1', '2a00:1:2:3:4:5:6:7']) assert.equal(found(`at http://${ip.includes(':') ? `[${ip}]` : ip}/ now`), 1, ip);
+  for (const ok of ['http://127.0.0.1:4317/', '0.0.0.0', '192.0.2.7', '2001:db8::1', 'v1.7.1', '1.2.3.4.5', '2026:12:24', 'a::before', '12:30:45']) assert.equal(found(ok), 0, ok);
+});
+
 // Owner, 2026-12-23: the repository speaks English and Ukrainian; Russian lives only in the private lang.local.json.
 const RUSSIAN = /[\u044b\u044d\u044a\u0451\u042b\u042d\u042a\u0401]/, ESCAPED = /\\u04(4b|4d|4a|51)/i;
 const russian = (f, text) => RUSSIAN.test(text) || (!/^test\//.test(f) && ESCAPED.test(text)); // the checks themselves write the letters escaped
