@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { leaks, makeHome, serve } from './fixtures/home.mjs';
 
-const PORT = 20000 + (process.pid % 20000);
+const PORT = 20000 + (process.pid % 1250) * 16;
 const h = makeHome({ port: PORT });
 const one = h.dir('Projects/one'), two = h.dir('Projects/two');
 h.session('.claude', 'aaaa1111', one);

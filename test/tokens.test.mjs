@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { leaks, makeHome, reply, serve } from './fixtures/home.mjs';
 
-const PORT = 20000 + (process.pid % 20000);
+const PORT = 20000 + (process.pid % 1250) * 16;
 const h = makeHome({ port: PORT, config: (home) => ({
   accounts: [{ id: 'main', dir: '.claude', label: 'Main' }],
   projects: [{ id: 'shop', name: 'Shop', root: `${home}/Projects/shop` }],

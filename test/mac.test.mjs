@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { makeHome } from './fixtures/home.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url)).replace(/[\\/]$/, '');
-const PORT = 20000 + (process.pid % 20000);
+const PORT = 20000 + (process.pid % 1250) * 16;
 const h = makeHome({ port: PORT });
 const { appOf, gitIsReal, keychainNames, mac, menuBar, ownerOf, parseStarts, parseTree } = await import('../server/mac.mjs');
 const { parseKeychain, readKeychain } = await import('../server/accounts.mjs');

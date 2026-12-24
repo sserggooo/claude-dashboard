@@ -7,7 +7,7 @@ import { makeHome, serve } from './fixtures/home.mjs';
 import { installPage } from './fixtures/dom.mjs';
 import { dictProblems } from '../scripts/check-i18n.mjs';
 
-const PORT = 20000 + (process.pid % 20000);
+const PORT = 20000 + (process.pid % 1250) * 16;
 const h = makeHome({ port: PORT });
 process.env.DASH_LANG_FILE = `${h.home}/lang.local.json`;
 h.write(process.env.DASH_LANG_FILE, { code: 'pl', name: 'Polski', numbers: 'pl-PL', dates: 'pl-PL', page: { 'tab.overview': 'Start </script>' }, toast: { finished: 'Gotowe' }, setup: {} });

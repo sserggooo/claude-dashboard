@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { client, makeHome } from './fixtures/home.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const A = 20000 + (process.pid % 20000), BUSY = A + 1, B = A + 2;
+const A = 20000 + (process.pid % 1250) * 16, BUSY = A + 1, B = A + 2;
 const h = makeHome({ port: A });
 const copy = path.join(path.dirname(h.home), 'copy');
 for (const d of ['server', 'public', 'package.json']) fs.cpSync(path.join(ROOT, d), path.join(copy, d), { recursive: true });

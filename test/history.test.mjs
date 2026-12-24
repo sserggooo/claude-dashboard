@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { makeHome, reply } from './fixtures/home.mjs';
 
-const h = makeHome({ port: 20000 + (process.pid % 20000) });
+const h = makeHome({ port: 20000 + (process.pid % 1250) * 16 });
 const app = h.dir('Projects/app');
 h.transcript('.claude', app, 'aaaa0001-0000-4000-8000-000000000000', [reply('m1', app, [1, 2, 0, 0, 5])]);
 const damaged = '{"v":2,"msgs":{"old":["2020-01-01"';

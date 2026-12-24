@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { makeHome, reply, serve } from './fixtures/home.mjs';
 
-const PORT = 20000 + (process.pid % 20000), DAY = 86400e3;
+const PORT = 20000 + (process.pid % 1250) * 16, DAY = 86400e3;
 const h = makeHome({ port: PORT, config: (home) => ({ projects: [
   { name: 'Shop · example.com', root: `${home}/Projects/shop`, live: 'https://example.com',
     repo: `${home}/Projects/shop/moved-away`, progress: `${home}/Projects/shop/moved-away/progress.txt` }, // stale paths: discovery takes over

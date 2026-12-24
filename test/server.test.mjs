@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { leaks, makeHome, reply, SECRETS, serve } from './fixtures/home.mjs';
 
-const PORT = 20000 + (process.pid % 20000);
+const PORT = 20000 + (process.pid % 1250) * 16;
 const h = makeHome({ port: PORT });
 process.env.DASH_MY = h.dir('my');
 const app = h.dir('Projects/app');

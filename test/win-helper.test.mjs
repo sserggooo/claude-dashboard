@@ -9,7 +9,7 @@ import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { makeHome } from './fixtures/home.mjs';
 
-const h = makeHome({ port: 20000 + (process.pid % 20000) }); // before the server modules: they read the environment
+const h = makeHome({ port: 20000 + (process.pid % 1250) * 16 }); // before the server modules: they read the environment
 const { buildHelper, win } = await import('../server/win-helper.mjs');
 const { parseProcs } = await import('../server/sessions.mjs');
 const top = fs.mkdtempSync(path.join(os.tmpdir(), 'dash-win тека '));

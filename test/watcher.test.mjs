@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { makeHome, serve } from './fixtures/home.mjs';
 
-const PORT = 20000 + (process.pid % 20000);
+const PORT = 20000 + (process.pid % 1250) * 16;
 const h = makeHome({ port: PORT, config: { notify: { waiting: false } } });
 const app = h.dir('Projects/app');
 const old = { kind: 'finished', session: 'eeee0001', project: 'app', seq: 7 };

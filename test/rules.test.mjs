@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { client, makeHome, SECRETS, serve } from './fixtures/home.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const PORT = 20000 + (process.pid % 20000);
+const PORT = 20000 + (process.pid % 1250) * 16;
 const h = makeHome({ port: PORT });
 const { handler } = await import('../server/server.mjs');
 const { fetchUsage, nextUsageState } = await import('../server/accounts.mjs');

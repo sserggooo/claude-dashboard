@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { client, leaks, makeHome, reply, SECRETS } from './fixtures/home.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const PORT = 20000 + (process.pid % 20000);
+const PORT = 20000 + (process.pid % 1250) * 16;
 const WINDOWS = process.platform === 'win32';
 const h = makeHome({ port: PORT });
 const top = path.dirname(h.home);

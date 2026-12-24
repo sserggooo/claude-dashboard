@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { makeHome, reply, serve } from './fixtures/home.mjs';
 
-const PORT = 20000 + (process.pid % 20000);
+const PORT = 20000 + (process.pid % 1250) * 16;
 const h = makeHome({ port: PORT });
 const MIN = 60e3, HOUR = 3600e3, now = Date.now();
 const app = h.dir('Projects/app');
