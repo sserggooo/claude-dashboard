@@ -1,56 +1,59 @@
 /* Every colour of the page, first for the light theme, then for the dark one. To change them for yourself, copy the lines you need
    into my/style.css (CUSTOMIZE.md): updates never touch that file.
-   Colours have jobs: blue = what can be pressed; teal = measured amounts (limits, calendar); green = works, amber = waits or
-   close to a limit, red = over it; dark = finished. <html data-theme> comes from theme.js. */
+   Colours have jobs: blue = what can be pressed; violet = measured amounts (limits, calendar); sky = finished; green = works,
+   amber = waits or close to a limit, red = over it. test/colors.test.mjs measures contrast and how far the jobs are apart.
+   <html data-theme> comes from theme.js. */
 :root {
   color-scheme: light;
-  --page: #f4f4f4;
+  --page: #f3f4fb;
   --surface: #ffffff;
-  --ink: #191919;
-  --ink-2: #666666;
-  --hair: #e7e7e7;
-  --base: #c2c2c2;
-  --series-1: #257de0;
-  --link: #1a68c0; /* blue for small text, and below white text: contrast 4.5 : 1 and more */
-  --fill: #1a68c0;
-  --data: #0b8f7a;
-  --done: #3b4250;
+  --ink: #191b2e;
+  --ink-2: #5a5f7c;
+  --hair: #e2e4f1;
+  --base: #b9bdd6;
+  --series-1: #3b6fe8;
+  --link: #2f5bd0; /* blue for small text, and below white text: contrast 4.5 : 1 and more */
+  --fill: #2f5bd0;
+  --data: #8f45e4;
+  --done: #0f7597;
   --on-done: #ffffff;
-  --waiting-ink: #8a5a00;
-  --good: #0aac23;
+  --waiting-ink: #855600;
+  --good: #0f9d3f;
   --warning: #fbb315;
-  --critical: #dc3c3d;
+  --critical: #d43a3f;
   --on-warning: #0b0b0b;
-  --tint-done: #eef0f3;
-  --tint-info: #e8f1fc;
-  --tint-waiting: #fff6e0;
+  --tint-done: #e4f3f9;
+  --tint-info: #e7edfd;
+  --tint-waiting: #fff5dd;
   --radius: 12px;
-  --accent-2: #7a4ff0;
+  --accent-2: #8a5cf5;
   --shadow: 0 1px 2px rgba(20, 30, 60, .05), 0 2px 8px rgba(20, 30, 60, .04);
   --shadow-hover: 0 2px 4px rgba(20, 30, 60, .07), 0 8px 22px rgba(20, 30, 60, .08);
   /* the calendar: from nothing to a lot */
-  --heat-0: var(--hair); --heat-1: #80cbb8; --heat-2: #45b39c; --heat-3: #12806d; --heat-4: #064c40;
+  --heat-0: #e6e7f3; --heat-1: #c9bbfa; --heat-2: #a389f3; --heat-3: #7650e0; --heat-4: #45239f;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #0b0b0b;
-  --surface: #191919;
-  --ink: #efefef;
-  --ink-2: #9c9c9c;
-  --hair: #303030;
-  --base: #474747;
-  --series-1: #338ced;
-  --link: #338ced;
-  --fill: #2068c0;
-  --data: #00a888;
-  --done: #ccd1da;
-  --on-done: #16181c;
-  --waiting-ink: var(--warning);
-  --tint-done: #23262c;
-  --tint-info: #13243a;
-  --tint-waiting: #2e2510;
-  --accent-2: #9a78ff;
+  --page: #0d0f1c;
+  --surface: #171a2c;
+  --ink: #e9ebf8;
+  --ink-2: #9ca2c2;
+  --hair: #2a2e48;
+  --base: #464c70;
+  --series-1: #5596ff;
+  --link: #7ba8ff;
+  --fill: #3b62d8;
+  --data: #b07cff;
+  --done: #62cbe6;
+  --on-done: #08202a;
+  --waiting-ink: #fbb315;
+  --good: #22b455;
+  --critical: #e5484d;
+  --tint-done: #16293a;
+  --tint-info: #1a2546;
+  --tint-waiting: #33292a;
+  --accent-2: #a06bff;
   --shadow: none;
   --shadow-hover: 0 6px 20px rgba(0, 0, 0, .45);
-  --heat-0: #2a2a2a; --heat-1: #0d5c4e; --heat-2: #12806d; --heat-3: #22b09a; --heat-4: #9fe6d7;
+  --heat-0: #252942; --heat-1: #443787; --heat-2: #6a4dcb; --heat-3: #9c7ff7; --heat-4: #d5c9ff;
 }

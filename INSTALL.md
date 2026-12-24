@@ -136,5 +136,6 @@ A running dashboard notices the new files and restarts itself. Installed from a 
 1. Stop it. Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME/claude-dashboard/stop.ps1"`. Mac: `sh "$HOME/claude-dashboard/Stop.command"`.
 2. Delete what Setup made. Windows: the shortcuts `Claude Dashboard.lnk` on the desktop and, if it is there, in the Startup folder. Mac:
    `~/Applications/Claude Dashboard.app` and, if it is there, `~/Library/LaunchAgents/local.claude-dashboard.plist`.
-3. Remove the helper from the editor, if it was installed: `code --uninstall-extension local-dashboard.dash-terminal-focus`.
+3. Remove the helper from the editor, if it was installed: `code --uninstall-extension local-dashboard.dash-terminal-focus`, for VSCodium the same with
+   `codium` instead of `code`.
 4. Delete the folders `claude-dashboard` and `.claude-dash` in the user folder. Leave `.claude` alone: it belongs to Claude Code.
